@@ -14,13 +14,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [selectedVariantId, setSelectedVariantId] = useState<string>("");
+  const [selectedSize, setSelectedSize] = useState<string>("");
+  const [selectedColor, setSelectedColor] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
 
   const { data: products, isLoading } = useQuery<Product[]>({
@@ -53,13 +60,41 @@ export default function ProductDetailPage() {
     );
   }
 
-  const selectedVariant = product.variants.find(v => v.id === selectedVariantId) || product.variants[0];
+  // Group variants by size and color
+  const sizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
+  const colors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
+
+  // Find the matching variant based on selected size AND color
+  const selectedVariant = product.variants.find(v => {
+    const sizeMatches = !selectedSize || v.size === selectedSize;
+    const colorMatches = !selectedColor || v.color === selectedColor;
+    return sizeMatches && colorMatches;
+  });
+
+  // Check if we need selections and if a valid variant exists
+  const needsSizeSelection = sizes.length > 0 && !selectedSize;
+  const needsColorSelection = colors.length > 0 && !selectedColor;
+  const hasInvalidCombination = (selectedSize || selectedColor) && !selectedVariant;
+  const canAddToCart = !needsSizeSelection && !needsColorSelection && selectedVariant;
 
   const handleAddToCart = () => {
+    if (!canAddToCart) {
+      const missing = [];
+      if (needsSizeSelection) missing.push("size");
+      if (needsColorSelection) missing.push("color");
+      
+      toast({
+        title: "Selection Required",
+        description: `Please select ${missing.join(" and ")} before adding to cart`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!selectedVariant) {
       toast({
-        title: "Please select a variant",
-        description: "Choose size and color before adding to cart",
+        title: "Variant not available",
+        description: "This combination is not available",
         variant: "destructive",
       });
       return;
@@ -95,10 +130,6 @@ export default function ProductDetailPage() {
       prev === 0 ? product.images.length - 1 : prev - 1
     );
   };
-
-  // Group variants by size and color
-  const sizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
-  const colors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
 
   return (
     <div className="min-h-screen bg-background">
@@ -184,15 +215,26 @@ export default function ProductDetailPage() {
                 {product.title}
               </h1>
               <div className="flex items-center gap-4">
-                <p className="text-3xl font-bold text-primary" data-testid="text-product-price">
-                  ${selectedVariant?.price.toFixed(2)}
-                </p>
+                {selectedVariant ? (
+                  <p className="text-3xl font-bold text-primary" data-testid="text-product-price">
+                    ${selectedVariant.price.toFixed(2)}
+                  </p>
+                ) : (
+                  <p className="text-3xl font-bold text-muted-foreground" data-testid="text-product-price">
+                    {product.variants[0]?.price ? `$${product.variants[0].price.toFixed(2)}` : 'Select options'}
+                  </p>
+                )}
                 {product.isFeatured && (
                   <Badge variant="secondary" className="bg-primary/10 text-primary">
                     Featured
                   </Badge>
                 )}
               </div>
+              {hasInvalidCombination && (
+                <p className="text-sm text-destructive mt-2" data-testid="text-invalid-combination">
+                  This combination is not available. Please select different options.
+                </p>
+              )}
             </div>
 
             {product.description && (
@@ -206,13 +248,12 @@ export default function ProductDetailPage() {
             {/* Size Selector */}
             {sizes.length > 0 && (
               <div className="space-y-3">
-                <label className="text-sm font-medium">Size</label>
+                <label className="text-sm font-medium">
+                  Size {needsSizeSelection && <span className="text-destructive">*</span>}
+                </label>
                 <Select
-                  value={selectedVariant?.size || ''}
-                  onValueChange={(size) => {
-                    const variant = product.variants.find(v => v.size === size);
-                    if (variant) setSelectedVariantId(variant.id);
-                  }}
+                  value={selectedSize}
+                  onValueChange={setSelectedSize}
                 >
                   <SelectTrigger className="w-full" data-testid="select-size">
                     <SelectValue placeholder="Select size" />
@@ -231,15 +272,16 @@ export default function ProductDetailPage() {
             {/* Color Selector */}
             {colors.length > 0 && (
               <div className="space-y-3">
-                <label className="text-sm font-medium">Color</label>
+                <label className="text-sm font-medium">
+                  Color {needsColorSelection && <span className="text-destructive">*</span>}
+                </label>
                 <div className="flex flex-wrap gap-3">
                   {colors.map(color => {
-                    const variant = product.variants.find(v => v.color === color);
-                    const isSelected = selectedVariant?.color === color;
+                    const isSelected = selectedColor === color;
                     return (
                       <button
                         key={color}
-                        onClick={() => variant && setSelectedVariantId(variant.id)}
+                        onClick={() => setSelectedColor(color!)}
                         className={`px-4 py-2 rounded-lg border-2 transition-all ${
                           isSelected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
                         }`}
@@ -285,10 +327,11 @@ export default function ProductDetailPage() {
                 size="lg"
                 className="w-full"
                 onClick={handleAddToCart}
+                disabled={!canAddToCart}
                 data-testid="button-add-to-cart"
               >
                 <ShoppingCart className="w-5 h-5 mr-2" />
-                Add to Cart
+                {hasInvalidCombination ? 'Combination Not Available' : canAddToCart ? 'Add to Cart' : 'Select Options'}
               </Button>
               
               <div className="flex gap-3">
@@ -304,54 +347,45 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Product Details Accordion */}
-            <div className="border-t pt-6 space-y-4">
-              <div>
-                <h3 className="font-semibold mb-2">Product Details</h3>
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  <li>Provider: {product.provider}</li>
-                  <li>Available variants: {product.variants.length}</li>
-                  {product.collection && <li>Collection: {product.collection.replace(/-/g, ' ')}</li>}
-                </ul>
-              </div>
-              
-              <div>
-                <h3 className="font-semibold mb-2">Shipping & Returns</h3>
-                <p className="text-sm text-muted-foreground">
-                  Free shipping on orders over $50. Easy returns within 30 days.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Related Products Section */}
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold mb-6">You May Also Like</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {products
-              ?.filter(p => p.collection === product.collection && p.id !== product.id)
-              .slice(0, 4)
-              .map(relatedProduct => (
-                <button
-                  key={relatedProduct.id}
-                  onClick={() => {
-                    setLocation(`/product/${relatedProduct.id}`);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="group text-left"
-                  data-testid={`card-related-${relatedProduct.id}`}
-                >
-                  <div className="aspect-square bg-muted rounded-lg overflow-hidden mb-3">
-                    <img
-                      src={relatedProduct.images[0]}
-                      alt={relatedProduct.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="details">
+                <AccordionTrigger data-testid="accordion-details">Product Details</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 text-sm text-muted-foreground">
+                    <p>Provider: {product.provider}</p>
+                    <p>Available Variants: {product.variants.length}</p>
+                    {selectedVariant && (
+                      <>
+                        {selectedVariant.size && <p>Size: {selectedVariant.size}</p>}
+                        {selectedVariant.color && <p>Color: {selectedVariant.color}</p>}
+                      </>
+                    )}
                   </div>
-                  <h3 className="font-medium line-clamp-2 mb-1">{relatedProduct.title}</h3>
-                  <p className="text-primary font-semibold">${relatedProduct.price.toFixed(2)}</p>
-                </button>
-              ))}
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="shipping">
+                <AccordionTrigger data-testid="accordion-shipping">Shipping & Returns</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 text-sm text-muted-foreground">
+                    <p>• Free shipping on orders over $50</p>
+                    <p>• Standard delivery: 5-7 business days</p>
+                    <p>• Express delivery available</p>
+                    <p>• 30-day return policy</p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="care">
+                <AccordionTrigger data-testid="accordion-care">Care Instructions</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 text-sm text-muted-foreground">
+                    <p>• Machine wash cold</p>
+                    <p>• Tumble dry low</p>
+                    <p>• Do not bleach</p>
+                    <p>• Iron on low heat if needed</p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </div>
         </div>
       </div>
