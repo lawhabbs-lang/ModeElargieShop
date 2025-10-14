@@ -97,8 +97,8 @@ export default function ProductDetailPage() {
   };
 
   // Group variants by size and color
-  const sizes = [...new Set(product.variants.map(v => v.size).filter(Boolean))];
-  const colors = [...new Set(product.variants.map(v => v.color).filter(Boolean))];
+  const sizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
+  const colors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
 
   return (
     <div className="min-h-screen bg-background">

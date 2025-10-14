@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Product } from "@shared/schema";
 import ProductCard from "./ProductCard";
 import { Loader2 } from "lucide-react";
+import { categorizeProduct } from "@/lib/collections";
 
 export default function ProductGrid() {
   const { data: products, isLoading, error } = useQuery<Product[]>({
@@ -11,7 +12,10 @@ export default function ProductGrid() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20" data-testid="loading-products">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading amazing products...</p>
+        </div>
       </div>
     );
   }
@@ -32,9 +36,12 @@ export default function ProductGrid() {
     );
   }
 
+  // Categorize products before displaying
+  const categorizedProducts = products.map(categorizeProduct);
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {products.map((product) => (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+      {categorizedProducts.map((product) => (
         <ProductCard key={`${product.provider}-${product.id}`} product={product} />
       ))}
     </div>
