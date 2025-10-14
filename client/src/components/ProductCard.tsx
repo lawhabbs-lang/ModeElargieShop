@@ -1,9 +1,10 @@
 import { Product } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Heart } from "lucide-react";
 import { cartStorage } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 
 interface ProductCardProps {
   product: Product;
@@ -11,10 +12,13 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const mainImage = product.images[0] || "/placeholder-product.jpg";
   const defaultVariant = product.variants[0];
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    
     if (!defaultVariant) {
       toast({
         title: "Error",
@@ -43,10 +47,15 @@ export default function ProductCard({ product }: ProductCardProps) {
     });
   };
 
+  const handleCardClick = () => {
+    setLocation(`/product/${product.id}`);
+  };
+
   return (
     <div 
-      className="group border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200"
+      className="group border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 cursor-pointer"
       data-testid={`card-product-${product.id}`}
+      onClick={handleCardClick}
     >
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden bg-muted">
@@ -57,19 +66,35 @@ export default function ProductCard({ product }: ProductCardProps) {
           data-testid={`img-product-${product.id}`}
         />
         
-        {/* Provider Badge */}
-        <Badge 
-          className="absolute top-2 right-2 bg-[#FFD700] text-black border-0"
-          data-testid={`badge-provider-${product.id}`}
-        >
-          {product.provider}
-        </Badge>
+        {/* Quick Actions on Hover */}
+        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toast({ title: "Added to wishlist!" });
+            }}
+            className="bg-white p-2 rounded-full shadow-lg hover:bg-primary hover:text-white transition-colors"
+            data-testid={`button-wishlist-${product.id}`}
+          >
+            <Heart className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Featured Badge */}
+        {product.isFeatured && (
+          <Badge 
+            className="absolute top-3 left-3 bg-primary text-primary-foreground"
+            data-testid={`badge-featured-${product.id}`}
+          >
+            Featured
+          </Badge>
+        )}
       </div>
 
       {/* Content */}
       <div className="p-4 space-y-3">
         <h3 
-          className="text-xl font-medium text-foreground line-clamp-2"
+          className="text-base font-medium text-foreground line-clamp-2"
           data-testid={`text-product-title-${product.id}`}
         >
           {product.title}
@@ -78,14 +103,16 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="flex items-center justify-between">
           <div>
             <p 
-              className="text-2xl font-bold text-foreground"
+              className="text-lg font-bold text-primary"
               data-testid={`text-product-price-${product.id}`}
             >
               ${defaultVariant?.price.toFixed(2)}
             </p>
-            <p className="text-xs text-muted-foreground">
-              {defaultVariant?.currency}
-            </p>
+            {product.variants.length > 1 && (
+              <p className="text-xs text-muted-foreground">
+                {product.variants.length} options
+              </p>
+            )}
           </div>
 
           <Button
@@ -94,7 +121,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             className="rounded-full"
             data-testid={`button-add-to-cart-${product.id}`}
           >
-            <ShoppingCart className="h-4 w-4" />
+            <ShoppingCart className="h-4 h-4" />
           </Button>
         </div>
       </div>

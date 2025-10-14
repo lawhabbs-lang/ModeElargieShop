@@ -1,5 +1,38 @@
 import { z } from "zod";
 
+// Collection types
+export const collectionTypes = [
+  'the-mode-collection',
+  'y2k-retro-sweatpants',
+  'croissant-collection',
+  'shoe-collection',
+  'jewelry-collection',
+  'hoodies-sweats'
+] as const;
+
+export const collectionSchema = z.object({
+  id: z.enum(collectionTypes),
+  name: z.string(),
+  description: z.string(),
+  image: z.string().optional(),
+});
+
+export type Collection = z.infer<typeof collectionSchema>;
+
+// Product variant with enhanced attributes
+export const variantSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  price: z.number(),
+  currency: z.string().default('USD'),
+  size: z.string().optional(),
+  color: z.string().optional(),
+  colorHex: z.string().optional(),
+  inStock: z.boolean().default(true),
+});
+
+export type Variant = z.infer<typeof variantSchema>;
+
 // Product schemas for unified POD product structure
 export const productSchema = z.object({
   id: z.string(),
@@ -7,14 +40,12 @@ export const productSchema = z.object({
   title: z.string(),
   description: z.string().optional(),
   images: z.array(z.string()),
-  variants: z.array(z.object({
-    id: z.string(),
-    title: z.string(),
-    price: z.number(),
-    currency: z.string().default('USD'),
-  })),
+  variants: z.array(variantSchema),
   price: z.number(),
   currency: z.string().default('USD'),
+  collection: z.enum(collectionTypes).optional(),
+  tags: z.array(z.string()).optional(),
+  isFeatured: z.boolean().default(false),
 });
 
 export type Product = z.infer<typeof productSchema>;

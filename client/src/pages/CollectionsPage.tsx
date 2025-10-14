@@ -1,0 +1,137 @@
+import { useParams, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { Product } from "@shared/schema";
+import { collections, categorizeProduct, getProductsByCollection } from "@/lib/collections";
+import ProductCard from "@/components/ProductCard";
+import { ChevronRight } from "lucide-react";
+
+export default function CollectionsPage() {
+  const { id } = useParams();
+  
+  const { data: products, isLoading } = useQuery<Product[]>({
+    queryKey: ['/api/products'],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading collections...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Categorize all products
+  const categorizedProducts = products?.map(categorizeProduct) || [];
+
+  // If specific collection selected
+  if (id) {
+    const collection = collections.find(c => c.id === id);
+    const collectionProducts = getProductsByCollection(categorizedProducts, id);
+
+    return (
+      <div className="min-h-screen bg-background">
+        {/* Collection Header */}
+        <div className="bg-primary text-primary-foreground py-16 md:py-24">
+          <div className="container mx-auto px-4">
+            <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4" data-testid="heading-collection-name">
+              {collection?.name}
+            </h1>
+            <p className="text-lg md:text-xl opacity-90 max-w-2xl">
+              {collection?.description}
+            </p>
+          </div>
+        </div>
+
+        {/* Products Grid */}
+        <div className="container mx-auto px-4 py-12">
+          <div className="mb-8">
+            <p className="text-muted-foreground" data-testid="text-product-count">
+              {collectionProducts.length} {collectionProducts.length === 1 ? 'product' : 'products'}
+            </p>
+          </div>
+
+          {collectionProducts.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {collectionProducts.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16">
+              <p className="text-lg text-muted-foreground">No products in this collection yet.</p>
+              <Link href="/collections">
+                <a className="text-primary hover:underline mt-4 inline-block">
+                  Browse all collections
+                </a>
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Show all collections
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <div className="bg-primary text-primary-foreground py-16 md:py-24">
+        <div className="container mx-auto px-4 text-center">
+          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4" data-testid="heading-collections">
+            Shop by Collection
+          </h1>
+          <p className="text-lg md:text-xl opacity-90 max-w-2xl mx-auto">
+            Explore our curated collections designed to elevate your style
+          </p>
+        </div>
+      </div>
+
+      {/* Collections Grid */}
+      <div className="container mx-auto px-4 py-12">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {collections.map(collection => {
+            const collectionProducts = getProductsByCollection(categorizedProducts, collection.id);
+            const firstProduct = collectionProducts[0];
+
+            return (
+              <Link key={collection.id} href={`/collections/${collection.id}`}>
+                <a className="group" data-testid={`card-collection-${collection.id}`}>
+                  <div className="relative aspect-[4/5] bg-muted rounded-lg overflow-hidden mb-4">
+                    {firstProduct?.images[0] ? (
+                      <img
+                        src={firstProduct.images[0]}
+                        alt={collection.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                        No image
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                      <h3 className="text-2xl font-bold mb-2">{collection.name}</h3>
+                      <p className="text-sm opacity-90">{collectionProducts.length} items</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-semibold group-hover:text-primary transition-colors">
+                        {collection.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">{collection.description}</p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                  </div>
+                </a>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

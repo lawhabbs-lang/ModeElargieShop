@@ -11,9 +11,10 @@
 ## Color Palette
 
 ### Primary Colors
-- **Brand Black:** 0 0% 0% (Deep black for sophistication)
-- **Rich Purple:** 270 60% 25% (Deep luxury purple for accents and CTAs)
-- **Luxe Gold:** 45 100% 50% (#FFD700 - Strategic highlights, badges, premium indicators)
+- **Fashion Purple:** 270 70% 55% (Vibrant purple - primary brand color, inspired by FashionNova)
+- **Deep Purple:** 270 60% 35% (Darker purple for hover states and depth)
+- **Brand Black:** 0 0% 0% (Deep black for text and contrast)
+- **Accent Gold:** 45 100% 50% (#FFD700 - Strategic highlights, badges, sale indicators)
 
 ### Supporting Colors
 - **Background:** 0 0% 98% (Off-white for light mode), 240 8% 12% (Dark charcoal for dark mode)
@@ -23,10 +24,10 @@
 - **Error:** 0 84% 60% (For validation states)
 
 **Usage Strategy:**
-- Black dominates typography and hero sections for drama
-- Purple for primary CTAs (Add to Cart, Checkout, Subscribe)
-- Gold sparingly for premium badges, sale highlights, or free shipping indicators
-- Never use gold as button color - reserve for accent elements only
+- Purple is the PRIMARY brand color - use generously for CTAs, headers, accents, and interactive elements
+- Black for typography, borders, and secondary elements
+- Gold sparingly for badges, sale highlights, or premium indicators
+- Create vibrant, fashion-forward aesthetic with purple dominating the color palette
 
 ## Typography
 

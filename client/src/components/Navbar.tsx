@@ -27,8 +27,8 @@ export default function Navbar() {
 
   const navLinks = [
     { path: "/", label: "Home" },
-    { path: "/products", label: "Shop" },
-    { path: "/cart", label: "Cart" },
+    { path: "/collections", label: "Collections" },
+    { path: "/products", label: "Shop All" },
   ];
 
   return (

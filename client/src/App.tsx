@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Navbar from "@/components/Navbar";
 import Homepage from "@/components/Homepage";
 import ProductsPage from "@/pages/ProductsPage";
+import ProductDetailPage from "@/pages/ProductDetailPage";
+import CollectionsPage from "@/pages/CollectionsPage";
 import CartPage from "@/pages/CartPage";
 import CheckoutPage from "@/pages/CheckoutPage";
 import NotFound from "@/pages/not-found";
@@ -17,6 +19,9 @@ function Router() {
       <Switch>
         <Route path="/" component={Homepage} />
         <Route path="/products" component={ProductsPage} />
+        <Route path="/product/:id" component={ProductDetailPage} />
+        <Route path="/collections" component={CollectionsPage} />
+        <Route path="/collections/:id" component={CollectionsPage} />
         <Route path="/cart" component={CartPage} />
         <Route path="/checkout" component={CheckoutPage} />
         <Route component={NotFound} />
