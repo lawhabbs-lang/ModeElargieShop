@@ -13,7 +13,7 @@ export const collections: Collection[] = [
   },
   {
     id: 'croissant-collection',
-    name: 'Croissant Collection',
+    name: 'Crossaint Collection',
     description: 'Basketball shorts and athletic wear essentials',
   },
   {
@@ -23,8 +23,8 @@ export const collections: Collection[] = [
   },
   {
     id: 'jewelry-collection',
-    name: 'Jewelry & Accessories',
-    description: 'Elevate your look with necklaces and wristwatches',
+    name: 'Women & Jewelries',
+    description: 'Traverse your feminine style with dresses, swimwear, and sparkling accessories',
   },
   {
     id: 'hoodies-sweats',
@@ -36,43 +36,70 @@ export const collections: Collection[] = [
 // Categorize products by title keywords
 export function categorizeProduct(product: Product): Product {
   const title = product.title.toLowerCase();
-  
+
+  // Overrides: Move specific products to new categories (won't affect others)
+  const overrides: Record<string, string> = {
+    // From Mode Collection to Women and Jewelries
+    'mode robe': 'jewelry-collection',
+    'recycled high-waisted bikini': 'jewelry-collection',
+    'bodycon dress': 'jewelry-collection',
+    'collier ovale': 'jewelry-collection',
+    // GE3K hoodie from Mode to Hoodies & Sweats
+    'ge3k': 'hoodies-sweats',
+    // Spectra hoodie from Mode to Hoodies & Sweats
+    'spectra': 'hoodies-sweats',
+    // Retro CHAOSKEENG from Hoodies to Y2K Retro
+    'retro chaoskeeng sweatpants': 'y2k-retro-sweatpants',
+    // Women’s Recycled Athletic Shorts from Croissant to Women and Jewelries
+    'women’s recycled athletic shorts': 'jewelry-collection',
+    // ShineOn watches from Women & Jewelries to The Mode Collection
+    'boxed w/ led luxury openwork watch': 'the-mode-collection',
+    'black chronograph watch w/ mahogany luxury box': 'the-mode-collection',
+  };
+
+  // Apply override if title matches a key (exact substring)
+  for (const [key, newCollection] of Object.entries(overrides)) {
+    if (title.includes(key)) {
+      return { ...product, collection: newCollection };
+    }
+  }
+
   // Y2K Retro Sweatpants collection
   if (title.includes('y2k') && (title.includes('sweatpant') || title.includes('jogger'))) {
     return { ...product, collection: 'y2k-retro-sweatpants' };
   }
-  
-  // Croissant Collection (basketball shorts, athletic shorts)
-  if (title.includes('croissant') || title.includes('basketball short') || 
+
+  // Crossaint Collection (basketball shorts, athletic shorts)
+  if (title.includes('crossaint') || title.includes('basketball short') || 
       (title.includes('short') && (title.includes('sport') || title.includes('athletic')))) {
     return { ...product, collection: 'croissant-collection' };
   }
-  
+
   // Shoe Collection (sneakers, shoes)
   if (title.includes('cerceaux') || title.includes('sneaker') || 
       title.includes('shoe') || title.includes('footwear')) {
     return { ...product, collection: 'shoe-collection' };
   }
-  
+
   // Jewelry Collection
   if (title.includes('necklace') || title.includes('watch') || 
       title.includes('bracelet') || title.includes('jewelry')) {
     return { ...product, collection: 'jewelry-collection' };
   }
-  
+
   // Hoodies & Sweats (includes Mode Pigment Dyed Sweatpants)
   if (title.includes('hoodie') || title.includes('sweatshirt') || 
       (title.includes('sweatpant') && !title.includes('y2k')) ||
       title.includes('mode pigment')) {
     return { ...product, collection: 'hoodies-sweats' };
   }
-  
+
   // The Mode Collection (default for tees, shirts, general clothing)
   if (title.includes('tee') || title.includes('shirt') || 
       title.includes('top') || title.includes('cloth')) {
     return { ...product, collection: 'the-mode-collection' };
   }
-  
+
   // Default to The Mode Collection for uncategorized items
   return { ...product, collection: 'the-mode-collection' };
 }
@@ -88,7 +115,7 @@ export function getProductsByCollection(products: Product[], collectionId: strin
 export function getFeaturedProducts(products: Product[], limit = 4) {
   // Mark some products as featured based on criteria
   const categorized = products.map(categorizeProduct);
-  
+
   // Get one featured product from each collection
   const featured: Product[] = [];
   collections.forEach(collection => {
@@ -97,6 +124,6 @@ export function getFeaturedProducts(products: Product[], limit = 4) {
       featured.push({ ...collectionProducts[0], isFeatured: true });
     }
   });
-  
+
   return featured.slice(0, limit);
 }

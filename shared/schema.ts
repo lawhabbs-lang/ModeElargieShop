@@ -24,6 +24,7 @@ export const variantSchema = z.object({
   id: z.string(),
   title: z.string(),
   price: z.number(),
+  compareAtPrice: z.number().optional(),  // <- Added here for variants
   currency: z.string().default('USD'),
   size: z.string().optional(),
   color: z.string().optional(),
@@ -42,6 +43,7 @@ export const productSchema = z.object({
   images: z.array(z.string()),
   variants: z.array(variantSchema),
   price: z.number(),
+  compareAtPrice: z.number().optional(),  // <- Added here for main product
   currency: z.string().default('USD'),
   collection: z.enum(collectionTypes).optional(),
   tags: z.array(z.string()).optional(),

@@ -31,6 +31,7 @@ declare global {
     PaystackPop: any;
     ApplePaySession: any;
     google: any;
+    FlutterwaveCheckout: any;
   }
 }
 
@@ -90,6 +91,11 @@ export default function CheckoutPage() {
       }
     };
 
+    // Load Flutterwave script
+    const flutterwaveScript = document.createElement('script');
+    flutterwaveScript.src = 'https://checkout.flutterwave.com/v3.js';
+    document.head.appendChild(flutterwaveScript);
+
     // Retry checking Google Pay if not loaded immediately
     const googlePayTimer = setInterval(() => {
       if (window.google?.payments?.api) {
@@ -98,7 +104,12 @@ export default function CheckoutPage() {
       }
     }, 100);
 
-    return () => clearInterval(googlePayTimer);
+    return () => {
+      clearInterval(googlePayTimer);
+      if (document.head.contains(flutterwaveScript)) {
+        document.head.removeChild(flutterwaveScript);
+      }
+    };
   }, []);
 
   // Fetch currency rates
@@ -107,7 +118,7 @@ export default function CheckoutPage() {
   });
 
   const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  
+
   // Currency conversion using live rates with fallback
   const convertedTotal = rates 
     ? total * (rates[selectedCurrency as keyof CurrencyRates] || 1)
@@ -221,7 +232,7 @@ export default function CheckoutPage() {
           // });
           // const merchantSession = await response.json();
           // session.completeMerchantValidation(merchantSession);
-          
+
           // For demo purposes, show setup message
           toast({
             title: "Apple Pay Setup Required",
@@ -237,12 +248,12 @@ export default function CheckoutPage() {
       session.onpaymentauthorized = (event: any) => {
         // In production, send payment token to backend
         console.log('Apple Pay token:', event.payment.token);
-        
+
         const result = {
           status: window.ApplePaySession.STATUS_SUCCESS,
         };
         session.completePayment(result);
-        
+
         toast({
           title: "Payment successful",
           description: "Your Apple Pay order has been confirmed.",
@@ -280,7 +291,7 @@ export default function CheckoutPage() {
 
       // In production, you'd configure your actual payment gateway
       const googlePayMerchantId = import.meta.env.VITE_GOOGLE_PAY_MERCHANT_ID || 'MODE_ELARGIE';
-      
+
       const paymentDataRequest = {
         apiVersion: 2,
         apiVersionMinor: 0,
@@ -312,16 +323,16 @@ export default function CheckoutPage() {
       };
 
       const paymentData = await paymentsClient.loadPaymentData(paymentDataRequest);
-      
+
       // In production, send payment token to backend for processing
       console.log('Google Pay token:', paymentData.paymentMethodData.tokenizationData.token);
-      
+
       // For now, simulate successful payment
       toast({
         title: "Payment successful",
         description: "Your Google Pay order has been confirmed.",
       });
-      
+
       cartStorage.clearCart();
       window.dispatchEvent(new Event('cartUpdated'));
       setLocation("/");
@@ -340,6 +351,52 @@ export default function CheckoutPage() {
         });
       }
     }
+  };
+
+  const handleFlutterwavePay = (formData: CheckoutInfo) => {
+    const flwPublicKey = import.meta.env.VITE_FLW_PUBLIC_KEY;
+    if (!flwPublicKey) {
+      toast({
+        title: "Payment not configured",
+        description: "Flutterwave public key is missing. Please contact support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!window.FlutterwaveCheckout) {
+      toast({
+        title: "Payment system loading",
+        description: "Please wait a moment and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const txRef = 'ME-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+    window.FlutterwaveCheckout({
+      public_key: flwPublicKey,
+      tx_ref: txRef,
+      amount: convertedTotal,
+      currency: selectedCurrency,
+      payment_options: 'card, banktransfer, ussd',
+      redirect_url: window.location.origin + '/api/flutterwave/verify',
+      customer: {
+        email: formData.email,
+        phone_number: formData.phone || '',
+        name: formData.name,
+      },
+      customizations: {
+        title: 'MODE ÉLARGIE Checkout',
+        description: 'Payment for order items',
+        logo: '', // Add your logo URL if available
+      },
+      meta: {
+        consumer_id: 0,
+        consumer_mac: '92a3-4962-a1c8-9c8a',
+      },
+    });
   };
 
   const onSubmit = (data: CheckoutInfo) => {
@@ -372,7 +429,7 @@ export default function CheckoutPage() {
           {/* Shipping Form */}
           <div>
             <h2 className="text-2xl font-semibold mb-6">Shipping Information</h2>
-            
+
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
@@ -496,6 +553,29 @@ export default function CheckoutPage() {
                     ) : (
                       `Pay with Paystack (${selectedCurrency} ${convertedTotal.toFixed(2)})`
                     )}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    size="lg"
+                    onClick={() => {
+                      const formData = form.getValues();
+                      const validation = checkoutSchema.safeParse(formData);
+                      if (!validation.success) {
+                        toast({
+                          title: "Please complete shipping information",
+                          description: "Fill in all required fields before payment.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      handleFlutterwavePay(formData);
+                    }}
+                    data-testid="button-pay-flutterwave"
+                  >
+                    Pay with Flutterwave ({selectedCurrency} {convertedTotal.toFixed(2)})
                   </Button>
 
                   {checkApplePayAvailability() && (

@@ -1,13 +1,27 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import { subscribeSchema, paystackVerifySchema, type Product } from "@shared/schema";
 import { getUncachableSendGridClient } from "./sendgrid";
 import path from 'path';
 import fs from 'fs';
+
+// Flutterwave import
+import Flutterwave from 'flutterwave-node-v3';
+
 const SHOP_ID = process.env.SHOP_ID || "12172669";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+
+  // Enable JSON body parsing (added early)
+  app.use(express.json());
+
+  // Flutterwave initialization
+  const flw = new Flutterwave(
+    process.env.FLW_PUBLIC_KEY || '',
+    process.env.FLW_SECRET_KEY || ''
+  );
 
   // Test endpoint
   app.get("/api/test", (_req, res) => {
@@ -60,6 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: v.id.toString(),
           title: v.title || 'Default',
           price: (v.price || 0) / 100, // Printify uses cents
+          compareAtPrice: ((v.price || 0) / 100) * 4, // 4x for 75% "discount" effect
           currency: 'USD',
           options: {
             size: v.options?.size,
@@ -68,6 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })) || [],
 
         price: item.variants?.[0] ? (item.variants[0].price || 0) / 100 : 0,
+        compareAtPrice: item.variants?.[0] ? ((item.variants[0].price || 0) / 100) * 4 : 0, // 4x for main
         currency: 'USD',
       })) || [];
 
@@ -148,9 +164,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             id: v.id.toString(),
             title: v.name || 'Default',
             price: parseFloat(v.retail_price || '0'),
+            compareAtPrice: parseFloat(v.retail_price || '0') * 4, // 4x for variants
             currency: 'USD',
           })),
           price: parseFloat(firstVariant.retail_price || '0'),
+          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4, // 4x for main
           currency: 'USD',
         };
       });
@@ -167,9 +185,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: summary.id.toString(),
           title: 'Default',
           price: 0,
+          compareAtPrice: 0 * 4, // 4x (still 0)
           currency: 'USD',
         }],
         price: 0,
+        compareAtPrice: 0 * 4, // 4x (still 0)
         currency: 'USD',
       }));
 
@@ -234,9 +254,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             id: sku || '1',
             title: item.variant_title || item.title || 'Default',
             price: priceValue,
+            compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
           }],
           price: priceValue,
+          compareAtPrice: priceValue * 4, // 4x for main
           currency: 'USD',
         };
       });
@@ -404,6 +426,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Flutterwave verification schema (basic, extend in @shared/schema.ts if needed)
+  const flutterwaveVerifySchema = z.object({
+    tx_ref: z.string(),
+    status: z.string(),
+    transaction_id: z.string().optional(),
+    items: z.array(z.object({ title: z.string(), quantity: z.number(), price: z.number() })).optional(),
+    amount: z.number().optional(),
+    email: z.string().email().optional(),
+    shippingInfo: z.object({ 
+      name: z.string().optional(), 
+      address: z.string().optional(), 
+      city: z.string().optional(), 
+      state: z.string().optional(), 
+      country: z.string().optional() 
+    }).optional(),
+  });
+
+  // Flutterwave payment verification (GET for redirect, with HTML fallback for browsers)
+  app.get("/api/flutterwave/verify", async (req, res) => {
+    try {
+      // Parse query params (Flutterwave redirect uses GET)
+      const validatedData = flutterwaveVerifySchema.parse(req.query);
+      if (!process.env.FLW_SECRET_KEY) {
+        return res.status(500).json({ error: "Flutterwave secret key not configured" });
+      }
+
+      const { tx_ref, status, transaction_id } = validatedData;
+
+      if (status !== 'successful' || !transaction_id) {
+        return res.status(400).json({ error: 'Payment not successful' });
+      }
+
+      // Verify payment with Flutterwave
+      const verifyResponse = await flw.Transaction.verify({ id: Number(transaction_id) });
+
+      if (verifyResponse.status !== 'success' || verifyResponse.data.status !== 'successful') {
+        return res.status(400).json({ error: 'Payment verification failed' });
+      }
+
+      // Extract amount for use in both email and HTML
+      const amount = validatedData.amount || parseFloat(verifyResponse.data.amount) || 0;
+
+      // Send confirmation email via SendGrid
+      try {
+        const { client, fromEmail } = await getUncachableSendGridClient();
+
+        const itemsList = validatedData.items
+          ? validatedData.items.map(item => `- ${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}`).join('\n')
+          : 'Order details pending';
+
+        const email = validatedData.email || verifyResponse.data.customer.email || 'customer@example.com';
+
+        await client.send({
+          to: email,
+          from: fromEmail,
+          subject: 'Order Confirmation - MODE ÉLARGIE',
+          text: `Thank you for your order!\n\nOrder Details:\n${itemsList}\n\nTotal: $${amount.toFixed(2)}\n\nShipping to:\n${validatedData.shippingInfo?.address || 'TBD'}\n${validatedData.shippingInfo?.city || ''}, ${validatedData.shippingInfo?.state || ''}\n${validatedData.shippingInfo?.country || ''}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h1 style="color: #1a0933; font-family: Georgia, serif;">Order Confirmation</h1>
+              <p>Thank you for your order!</p>
+              <h2>Order Details:</h2>
+              <ul>
+                ${validatedData.items ? validatedData.items.map(item => 
+                  `<li>${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}</li>`
+                ).join('') : '<li>Details pending</li>'}
+              </ul>
+              <p><strong>Total: $${amount.toFixed(2)}</strong></p>
+              <h3>Shipping Address:</h3>
+              <p>
+                ${validatedData.shippingInfo?.name || 'Customer'}<br>
+                ${validatedData.shippingInfo?.address || 'TBD'}<br>
+                ${validatedData.shippingInfo?.city || ''}, ${validatedData.shippingInfo?.state || ''}<br>
+                ${validatedData.shippingInfo?.country || ''}
+              </p>
+              <p style="color: #666;">We'll process your order shortly and send you tracking information.</p>
+              <p style="color: #666;">Thank you for shopping with MODE ÉLARGIE!</p>
+            </div>
+          `,
+        });
+      } catch (emailError) {
+        console.error('Failed to send confirmation email:', emailError);
+        // Don't fail the request if email fails
+      }
+
+      // Check if browser request (prefer HTML over JSON for direct hits)
+      const acceptHeader = req.headers.accept || '';
+      if (acceptHeader.includes('text/html') || !acceptHeader.includes('application/json')) {
+        // Render simple HTML success page (with fallbacks)
+        const displayAmount = amount.toFixed(2);
+        const customerEmail = validatedData.email || verifyResponse.data.customer?.email || 'your email';
+        res.set('Content-Type', 'text/html');
+        return res.send(`
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Order Confirmed - MODE ÉLARGIE</title>
+              <style>
+                body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; background: #f9f9f9; }
+                .success { color: #28a745; font-size: 1.5em; margin-bottom: 20px; }
+                .details { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                button { background: #1a0933; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 10px; }
+                button:hover { background: #2a0a43; }
+              </style>
+            </head>
+            <body>
+              <div class="success">✅ Payment Successful!</div>
+              <div class="details">
+                <h2>Thanks for your order!</h2>
+                <p>Order Reference: <strong>${tx_ref}</strong></p>
+                <p>Total: <strong>$${displayAmount}</strong></p>
+                <p>We've sent a confirmation to <em>${customerEmail}</em>.</p>
+                <button onclick="window.location.href='/'">Continue Shopping</button>
+                <button onclick="window.print()">Print Receipt</button>
+              </div>
+            </body>
+          </html>
+        `);
+      }
+
+      // API-style response (JSON)
+      res.json({ 
+        success: true, 
+        message: 'Payment verified successfully',
+        transaction: verifyResponse.data 
+      });
+    } catch (error: any) {
+      console.error('Flutterwave verify error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Invalid request data' });
+      }
+      res.status(500).json({ error: error.message || 'Payment verification failed' });
+    }
+  });
+
+  // Flutterwave webhook (unchanged)
+  app.post("/api/flutterwave/webhook", (req, res) => {
+    const signature = req.headers['verif-hash'] as string;
+    const expectedSignature = process.env.FLW_SECRET_KEY || '';
+
+    if (signature !== expectedSignature) {
+      return res.status(401).send('Unauthorized');
+    }
+
+    const event = req.body;
+    console.log('Flutterwave webhook received:', event);
+
+    if (event.event === 'charge.completed') {
+      console.log('Payment completed via webhook:', event.data.id);
+    }
+
+    res.status(200).send('OK');
+  });
+
   // Currency rates endpoint (using exchangerate-api.com)
   app.get("/api/currency-rates", async (_req, res) => {
     try {
@@ -435,4 +613,4 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   return httpServer;
-  }
+}

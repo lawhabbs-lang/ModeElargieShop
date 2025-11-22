@@ -18,7 +18,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-    
+
     if (!defaultVariant) {
       toast({
         title: "Error",
@@ -51,6 +51,10 @@ export default function ProductCard({ product }: ProductCardProps) {
     setLocation(`/product/${product.id}`);
   };
 
+  if (!defaultVariant) return null; // Early return if no variant
+
+  const compareAtPrice = defaultVariant.compareAtPrice;
+
   return (
     <div 
       className="group border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 cursor-pointer"
@@ -65,7 +69,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
           data-testid={`img-product-${product.id}`}
         />
-        
+
         {/* Quick Actions on Hover */}
         <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
@@ -99,15 +103,28 @@ export default function ProductCard({ product }: ProductCardProps) {
         >
           {product.title}
         </h3>
-        
+
         <div className="flex items-center justify-between">
-          <div>
-            <p 
-              className="text-lg font-bold text-primary"
-              data-testid={`text-product-price-${product.id}`}
-            >
-              ${defaultVariant?.price.toFixed(2)}
-            </p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-1">
+              {compareAtPrice ? (
+                <>
+                  <span className="line-through text-muted-foreground text-sm">
+                    ${compareAtPrice.toFixed(2)}
+                  </span>
+                  <span className="text-lg font-bold text-primary">
+                    ${defaultVariant.price.toFixed(2)}
+                  </span>
+                </>
+              ) : (
+                <span 
+                  className="text-lg font-bold text-primary"
+                  data-testid={`text-product-price-${product.id}`}
+                >
+                  ${defaultVariant.price.toFixed(2)}
+                </span>
+              )}
+            </div>
             {product.variants.length > 1 && (
               <p className="text-xs text-muted-foreground">
                 {product.variants.length} options
