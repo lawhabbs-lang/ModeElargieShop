@@ -136,6 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             color: color,
             colorHex: v.options?.color_hex || undefined,
             colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
+            image: v.images?.[0]?.src || undefined, // Variant-specific image from Printify
             inStock: true,
           };
         }) || [],
@@ -264,6 +265,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               size: size,
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
+              image: v.files?.[0]?.url || undefined, // Variant-specific image from Printful
               inStock: true,
             };
           }),
@@ -359,6 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
             colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
+            image: item.image_url || undefined, // Variant-specific image from ShineOn
           }],
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main

@@ -63,6 +63,21 @@ export default function ProductDetailPage() {
     return sizeMatches && colorMatches;
   });
 
+  // Get images for the selected color
+  const colorSpecificImages = selectedColor && product
+    ? product.variants
+        .filter(v => v.color === selectedColor && v.image)
+        .map(v => v.image!)
+    : [];
+
+  // Use color-specific images if available, otherwise use product images
+  const displayImages = colorSpecificImages.length > 0 ? colorSpecificImages : (product?.images || []);
+
+  // Reset image index when color changes
+  useEffect(() => {
+    setSelectedImageIndex(0);
+  }, [selectedColor]);
+
   // Get available sizes for selected color
   const availableSizesForColor = selectedColor && sizes.length > 0
     ? sizes.filter(size => 
@@ -128,16 +143,14 @@ export default function ProductDetailPage() {
   };
 
   const nextImage = () => {
-    if (!product) return;
     setSelectedImageIndex((prev) => 
-      prev === product.images.length - 1 ? 0 : prev + 1
+      prev === displayImages.length - 1 ? 0 : prev + 1
     );
   };
 
   const prevImage = () => {
-    if (!product) return;
     setSelectedImageIndex((prev) => 
-      prev === 0 ? product.images.length - 1 : prev - 1
+      prev === 0 ? displayImages.length - 1 : prev - 1
     );
   };
 
@@ -187,15 +200,15 @@ export default function ProductDetailPage() {
           <div className="space-y-4">
             {/* Main Image - Large and Prominent */}
             <div className="relative bg-gray-100 dark:bg-gray-900 rounded-lg overflow-hidden aspect-square group">
-              {product.images.length > 0 ? (
+              {displayImages.length > 0 ? (
                 <>
                   <img
-                    src={product.images[selectedImageIndex]}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
+                    src={displayImages[selectedImageIndex]}
+                    alt={`${product.title}${selectedColor ? ` - ${selectedColor}` : ''}`}
+                    className="w-full h-full object-cover transition-opacity duration-300"
                     data-testid={`img-product-main-${selectedImageIndex}`}
                   />
-                  {product.images.length > 1 && (
+                  {displayImages.length > 1 && (
                     <>
                       <button
                         onClick={prevImage}
@@ -222,15 +235,15 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Thumbnail Images - Grid Below */}
-            {product.images.length > 1 && (
+            {displayImages.length > 1 && (
               <div className="grid grid-cols-5 gap-2">
-                {product.images.map((img, idx) => (
+                {displayImages.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelectedImageIndex(idx)}
                     className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
                       selectedImageIndex === idx 
-                        ? 'border-black dark:border-white' 
+                        ? 'border-black dark:border-white ring-2 ring-offset-2 ring-offset-white dark:ring-offset-black ring-black dark:ring-white' 
                         : 'border-gray-200 dark:border-gray-700 hover:border-gray-400 dark:hover:border-gray-600'
                     }`}
                     data-testid={`button-thumbnail-${idx}`}
@@ -300,30 +313,36 @@ export default function ProductDetailPage() {
                     {colors.map(color => {
                       const isAvailable = !selectedSize || availableColorsForSize.includes(color);
                       const isSelected = selectedColor === color;
+                      const hasColorImage = product?.variants.some(v => v.color === color && v.image);
 
                       return (
-                        <button
-                          key={color}
-                          onClick={() => setSelectedColor(color!)}
-                          disabled={!isAvailable}
-                          className={`h-10 w-10 rounded-full border-2 transition-all ${
-                            isSelected
-                              ? 'border-black dark:border-white ring-2 ring-offset-2 ring-black dark:ring-white'
-                              : !isAvailable
-                              ? 'border-gray-200 dark:border-gray-700 opacity-30 cursor-not-allowed'
-                              : 'border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white'
-                          }`}
-                          style={{
-                            backgroundColor: color ? (color.toLowerCase() === 'white' ? '#f5f5f5' : 
-                                            color.toLowerCase() === 'black' ? '#1a1a1a' :
-                                            color.toLowerCase() === 'red' ? '#dc2626' :
-                                            color.toLowerCase() === 'blue' ? '#2563eb' :
-                                            color.toLowerCase() === 'gray' ? '#6b7280' :
-                                            color.toLowerCase().startsWith('#') ? color : undefined) : undefined,
-                          }}
-                          data-testid={`button-color-${color}`}
-                          title={!isAvailable ? `Not available${selectedSize ? ' with selected size' : ''}` : ''}
-                        />
+                        <div key={color} className="relative">
+                          <button
+                            onClick={() => setSelectedColor(color!)}
+                            disabled={!isAvailable}
+                            className={`h-10 w-10 rounded-full border-2 transition-all ${
+                              isSelected
+                                ? 'border-black dark:border-white ring-2 ring-offset-2 ring-black dark:ring-white'
+                                : !isAvailable
+                                ? 'border-gray-200 dark:border-gray-700 opacity-30 cursor-not-allowed'
+                                : 'border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white'
+                            }`}
+                            style={{
+                              backgroundColor: color ? (color.toLowerCase() === 'white' ? '#f5f5f5' : 
+                                              color.toLowerCase() === 'black' ? '#1a1a1a' :
+                                              color.toLowerCase() === 'red' ? '#dc2626' :
+                                              color.toLowerCase() === 'blue' ? '#2563eb' :
+                                              color.toLowerCase() === 'gray' ? '#6b7280' :
+                                              color.toLowerCase().startsWith('#') ? color : undefined) : undefined,
+                            }}
+                            data-testid={`button-color-${color}`}
+                            title={!isAvailable ? `Not available${selectedSize ? ' with selected size' : ''}` : hasColorImage ? `${color} - Color-specific image available!` : color}
+                          />
+                          {/* Indicator for color-specific images */}
+                          {hasColorImage && (
+                            <div className={`absolute -top-1 -right-1 w-3 h-3 rounded-full ${isSelected ? 'bg-black dark:bg-white' : 'bg-blue-500'} transition-colors`} title="Image updates when selected" />
+                          )}
+                        </div>
                       );
                     })}
                   </div>
