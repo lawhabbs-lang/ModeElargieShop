@@ -6,6 +6,7 @@ import { collections, categorizeProduct, getProductsByCollection } from "@/lib/c
 import ProductCard from "./ProductCard";
 import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
+import { SiAdidas } from "react-icons/si";
 import { Button } from "./ui/button";
 
 export default function Homepage() {
@@ -55,7 +56,7 @@ export default function Homepage() {
                     <div className="flex items-center justify-between mb-8">
                       <div>
                         <div className="flex items-center gap-3 mb-2">
-                          {isAdidas && <span className="text-4xl">🏃</span>}
+                          {isAdidas && <SiAdidas className="text-4xl" />}
                           <h3 className={`text-2xl md:text-3xl font-bold ${textClass}`}>
                             {collection.name}
                           </h3>

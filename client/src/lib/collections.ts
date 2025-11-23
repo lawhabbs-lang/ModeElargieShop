@@ -15,7 +15,6 @@ export const collections: CollectionWithBranding[] = [
     color: '#000000', // Black
     bgColor: 'bg-black',
     textColor: 'text-white',
-    logo: '🏃',
   },
   {
     id: 'the-mode-collection',

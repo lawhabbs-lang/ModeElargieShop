@@ -4,6 +4,7 @@ import { Product } from "@shared/schema";
 import { collections, categorizeProduct, getProductsByCollection } from "@/lib/collections";
 import ProductCard from "@/components/ProductCard";
 import { ChevronRight } from "lucide-react";
+import { SiAdidas } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 
 export default function CollectionsPage() {
@@ -42,7 +43,7 @@ export default function CollectionsPage() {
         <div className={`${headerBg} ${headerText} py-16 md:py-24`}>
           <div className="container mx-auto px-4">
             <div className="flex items-center gap-4 mb-4">
-              {isAdidas && <span className="text-5xl">🏃</span>}
+              {isAdidas && <SiAdidas className="text-5xl" />}
               <h1 className="font-serif text-4xl md:text-5xl font-bold" data-testid="heading-collection-name">
                 {collection?.name}
               </h1>
@@ -122,14 +123,14 @@ export default function CollectionsPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      {isAdidas && <span className="text-6xl">🏃</span>}
+                      {isAdidas && <SiAdidas className="text-6xl" />}
                       {!isAdidas && 'No image'}
                     </div>
                   )}
                   <div className={`absolute inset-0 bg-gradient-to-t ${overlayBg} to-transparent`} />
                   <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                     <div className="flex items-center gap-2 mb-2">
-                      {isAdidas && <span className="text-2xl">🏃</span>}
+                      {isAdidas && <SiAdidas className="text-2xl" />}
                       <h3 className="text-2xl font-bold">{collection.name}</h3>
                     </div>
                     <p className="text-sm opacity-90">{collectionProducts.length} items</p>
