@@ -12,6 +12,21 @@ import Flutterwave from 'flutterwave-node-v3';
 
 const SHOP_ID = process.env.SHOP_ID || "12172669";
 
+// Helper function to strip HTML tags and clean description text
+function cleanDescription(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/<[^>]*>/g, '') // Remove all HTML tags
+    .replace(/&nbsp;/g, ' ') // Replace HTML entities
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ') // Collapse multiple spaces
+    .trim(); // Remove leading/trailing whitespace
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
 
   // Enable JSON body parsing (added early)
@@ -67,7 +82,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: item.id.toString(),
         provider: 'printify' as const,
         title: item.title || 'Untitled Product',
-        description: item.description || '',
+        description: cleanDescription(item.description || ''),
         images: item.images?.map((img: any) => img.src) || [],
 
         variants: item.variants?.map((v: any) => {
@@ -107,6 +122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         price: item.variants?.[0] ? (item.variants[0].price || 0) / 100 : 0,
         compareAtPrice: item.variants?.[0] ? ((item.variants[0].price || 0) / 100) * 4 : 0,
         currency: 'USD',
+        isFeatured: false,
       })) || [];
 
 
@@ -180,7 +196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: syncProduct.id.toString(),
           provider: 'printful' as const,
           title: syncProduct.name || 'Untitled Product',
-          description: syncProduct.description || '',
+          description: cleanDescription(syncProduct.description || ''),
           images: productImages,
           variants: syncVariants.map((v: any) => {
             // Extract size and color from variant options
@@ -232,6 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           price: parseFloat(firstVariant.retail_price || '0'),
           compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4,
           currency: 'USD',
+          isFeatured: false,
         };
       });
 
@@ -253,6 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         price: 0,
         compareAtPrice: 0 * 4, // 4x (still 0)
         currency: 'USD',
+        isFeatured: false,
       }));
 
       res.json([...products, ...fallbackProducts]);
@@ -310,7 +328,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: sku || Math.random().toString(),
           provider: 'shineon' as const,
           title: titleMap[sku] || item.variant_title || item.product_title || item.title || 'Untitled Product',
-          description: item.description || '',
+          description: cleanDescription(item.description || ''),
           images: imageSources.length > 0 ? imageSources : ['https://via.placeholder.com/300x300?text=No+Image'],
           variants: [{
             id: sku || '1',
@@ -322,6 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main
           currency: 'USD',
+          isFeatured: false,
         };
       });
 
