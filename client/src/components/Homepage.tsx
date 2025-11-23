@@ -56,10 +56,10 @@ export default function Homepage() {
                       </p>
                     </div>
                     <Link href={`/collections/${collection.id}`}>
-                      <a className="group flex items-center gap-2 text-primary hover:gap-3 transition-all">
+                      <button className="group flex items-center gap-2 text-primary hover:gap-3 transition-all hover:underline" data-testid={`link-collection-${collection.id}`}>
                         <span className="font-medium">View All</span>
                         <ChevronRight className="w-5 h-5" />
-                      </a>
+                      </button>
                     </Link>
                   </div>
 

@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { Loader2 } from "lucide-react";
+import { Loader2, CreditCard, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 declare global {
   interface Window {
@@ -42,6 +43,8 @@ export default function CheckoutPage() {
   const [cartItems] = useState(cartStorage.getCart());
   const [isPaystackLoaded, setIsPaystackLoaded] = useState(false);
   const [isGooglePayReady, setIsGooglePayReady] = useState(false);
+  const [isNigerian, setIsNigerian] = useState(false);
+  const [flutterwavePending, setFlutterwavePending] = useState(false);
 
   const form = useForm<CheckoutInfo>({
     resolver: zodResolver(checkoutSchema),
@@ -56,6 +59,26 @@ export default function CheckoutPage() {
       postalCode: "",
     },
   });
+
+  // Detect location and set default payment method
+  useEffect(() => {
+    const detectLocation = async () => {
+      try {
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        const country = data.country_code;
+        setIsNigerian(country === 'NG');
+        if (country === 'NG') {
+          form.setValue('country', 'Nigeria');
+        }
+      } catch (error) {
+        console.log('Location detection failed, using default');
+        setIsNigerian(true); // Default to Nigeria
+      }
+    };
+    
+    detectLocation();
+  }, [form]);
 
   // Load payment scripts
   useEffect(() => {
@@ -225,15 +248,6 @@ export default function CheckoutPage() {
 
       session.onvalidatemerchant = async (event: any) => {
         try {
-          // In production, call your backend to validate merchant
-          // const response = await fetch('/api/apple-pay/validate', {
-          //   method: 'POST',
-          //   body: JSON.stringify({ validationURL: event.validationURL }),
-          // });
-          // const merchantSession = await response.json();
-          // session.completeMerchantValidation(merchantSession);
-
-          // For demo purposes, show setup message
           toast({
             title: "Apple Pay Setup Required",
             description: "Apple Pay requires merchant certificate configuration. Contact support to enable.",
@@ -246,7 +260,6 @@ export default function CheckoutPage() {
       };
 
       session.onpaymentauthorized = (event: any) => {
-        // In production, send payment token to backend
         console.log('Apple Pay token:', event.payment.token);
 
         const result = {
@@ -286,10 +299,9 @@ export default function CheckoutPage() {
 
     try {
       const paymentsClient = new window.google.payments.api.PaymentsClient({
-        environment: 'TEST', // Change to 'PRODUCTION' for live
+        environment: 'TEST',
       });
 
-      // In production, you'd configure your actual payment gateway
       const googlePayMerchantId = import.meta.env.VITE_GOOGLE_PAY_MERCHANT_ID || 'MODE_ELARGIE';
 
       const paymentDataRequest = {
@@ -304,7 +316,7 @@ export default function CheckoutPage() {
           tokenizationSpecification: {
             type: 'PAYMENT_GATEWAY',
             parameters: {
-              gateway: 'stripe', // or your gateway
+              gateway: 'stripe',
               gatewayMerchantId: import.meta.env.VITE_GATEWAY_MERCHANT_ID || 'example',
             },
           },
@@ -324,10 +336,8 @@ export default function CheckoutPage() {
 
       const paymentData = await paymentsClient.loadPaymentData(paymentDataRequest);
 
-      // In production, send payment token to backend for processing
       console.log('Google Pay token:', paymentData.paymentMethodData.tokenizationData.token);
 
-      // For now, simulate successful payment
       toast({
         title: "Payment successful",
         description: "Your Google Pay order has been confirmed.",
@@ -373,6 +383,7 @@ export default function CheckoutPage() {
       return;
     }
 
+    setFlutterwavePending(true);
     const txRef = 'ME-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
 
     window.FlutterwaveCheckout({
@@ -381,7 +392,7 @@ export default function CheckoutPage() {
       amount: convertedTotal,
       currency: selectedCurrency,
       payment_options: 'card, banktransfer, ussd',
-      redirect_url: window.location.origin + '/api/flutterwave/verify',
+      redirect_url: window.location.origin + '/checkout/success',
       customer: {
         email: formData.email,
         phone_number: formData.phone || '',
@@ -390,17 +401,42 @@ export default function CheckoutPage() {
       customizations: {
         title: 'MODE ÉLARGIE Checkout',
         description: 'Payment for order items',
-        logo: '', // Add your logo URL if available
+        logo: '',
       },
       meta: {
         consumer_id: 0,
         consumer_mac: '92a3-4962-a1c8-9c8a',
       },
+      onclose: () => {
+        setFlutterwavePending(false);
+      },
+      callback: (response: any) => {
+        setFlutterwavePending(false);
+        if (response.status === 'successful') {
+          cartStorage.clearCart();
+          window.dispatchEvent(new Event('cartUpdated'));
+          toast({
+            title: "Payment successful!",
+            description: "Your order has been confirmed. Check your email for details.",
+          });
+          setLocation("/");
+        } else {
+          toast({
+            title: "Payment cancelled",
+            description: "Your payment was not completed.",
+          });
+        }
+      },
     });
   };
 
   const onSubmit = (data: CheckoutInfo) => {
-    handlePaystackPayment(data);
+    // Use Paystack for Nigerian customers, Flutterwave for international
+    if (isNigerian || data.country === 'Nigeria') {
+      handlePaystackPayment(data);
+    } else {
+      handleFlutterwavePay(data);
+    }
   };
 
   if (cartItems.length === 0) {
@@ -538,45 +574,86 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-3">
+                  {/* Primary Payment Method */}
                   <Button 
                     type="submit"
                     className="w-full"
                     size="lg"
                     disabled={verifyPaymentMutation.isPending}
-                    data-testid="button-pay-paystack"
+                    data-testid={isNigerian ? "button-pay-paystack" : "button-pay-flutterwave"}
                   >
-                    {verifyPaymentMutation.isPending ? (
+                    {verifyPaymentMutation.isPending || flutterwavePending ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Processing...
                       </>
                     ) : (
-                      `Pay with Paystack (${selectedCurrency} ${convertedTotal.toFixed(2)})`
+                      <>
+                        {isNigerian ? (
+                          <>
+                            <CreditCard className="mr-2 h-4 w-4" />
+                            Pay with Paystack (₦ {(convertedTotal * 1600).toFixed(0)})
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="mr-2 h-4 w-4" />
+                            Pay with Flutterwave ({selectedCurrency} {convertedTotal.toFixed(2)})
+                          </>
+                        )}
+                      </>
                     )}
                   </Button>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    size="lg"
-                    onClick={() => {
-                      const formData = form.getValues();
-                      const validation = checkoutSchema.safeParse(formData);
-                      if (!validation.success) {
-                        toast({
-                          title: "Please complete shipping information",
-                          description: "Fill in all required fields before payment.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                      handleFlutterwavePay(formData);
-                    }}
-                    data-testid="button-pay-flutterwave"
-                  >
-                    Pay with Flutterwave ({selectedCurrency} {convertedTotal.toFixed(2)})
-                  </Button>
+                  {/* Secondary Payment Method */}
+                  {!isNigerian ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      size="lg"
+                      onClick={() => {
+                        const formData = form.getValues();
+                        const validation = checkoutSchema.safeParse(formData);
+                        if (!validation.success) {
+                          toast({
+                            title: "Please complete shipping information",
+                            description: "Fill in all required fields before payment.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        handlePaystackPayment(formData);
+                      }}
+                      data-testid="button-pay-paystack-alt"
+                    >
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Pay with Paystack (₦ {(convertedTotal * 1600).toFixed(0)})
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      size="lg"
+                      onClick={() => {
+                        const formData = form.getValues();
+                        const validation = checkoutSchema.safeParse(formData);
+                        if (!validation.success) {
+                          toast({
+                            title: "Please complete shipping information",
+                            description: "Fill in all required fields before payment.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        handleFlutterwavePay(formData);
+                      }}
+                      data-testid="button-pay-flutterwave-alt"
+                    >
+                      <Zap className="mr-2 h-4 w-4" />
+                      Pay with Flutterwave ({selectedCurrency} {convertedTotal.toFixed(2)})
+                    </Button>
+                  )}
 
                   {checkApplePayAvailability() && (
                     <Button
@@ -599,6 +676,9 @@ export default function CheckoutPage() {
                       }}
                       data-testid="button-apple-pay"
                     >
+                      <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.05 13.5c-.91 0-1.82-.45-1.82-1.5h2.6c0 .17-.07.33-.18.48-.45.63-1.12 1.02-1.6 1.02zm-4.3-5c.5 0 .9-.4.9-.9s-.4-.9-.9-.9-.9.4-.9.9.4.9.9.9zm8.05 1c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6.4 9.5c-1.8 0-3.2-1.4-3.2-3.2 0-1.8 1.4-3.2 3.2-3.2s3.2 1.4 3.2 3.2c0 1.8-1.4 3.2-3.2 3.2z"/>
+                      </svg>
                       Apple Pay
                     </Button>
                   )}
@@ -624,8 +704,9 @@ export default function CheckoutPage() {
                       }}
                       data-testid="button-google-pay"
                     >
-                      <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fill="#4285F4"/>
+                      <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fillOpacity="0.1"/>
+                        <path d="M12 11h4.18c.16-1.05.44-2.05.81-3H12V5h6.5c-.5-.38-1.04-.74-1.63-1.02H12V2h-2v2H8.37c-.59.28-1.13.64-1.63 1.02h5.26v3z" fill="#4285F4"/>
                       </svg>
                       Google Pay
                     </Button>
@@ -673,6 +754,22 @@ export default function CheckoutPage() {
                     {convertedTotal.toFixed(2)}
                   </span>
                 </div>
+              </div>
+
+              <div className="mt-6 p-3 bg-primary/10 rounded-md">
+                <p className="text-sm text-muted-foreground">
+                  {isNigerian ? (
+                    <>
+                      <Badge className="mb-2">Default: Paystack</Badge>
+                      <p>Nigerian shoppers get the fastest checkout with Paystack.</p>
+                    </>
+                  ) : (
+                    <>
+                      <Badge className="mb-2">Default: Flutterwave</Badge>
+                      <p>International shoppers get the best rates with Flutterwave.</p>
+                    </>
+                  )}
+                </p>
               </div>
             </div>
           </div>

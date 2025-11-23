@@ -247,43 +247,50 @@ export default function ProductDetailPage() {
 
             {/* Size Selector */}
             {sizes.length > 0 && (
-              <div className="space-y-3">
-                <label className="text-sm font-medium">
-                  Size {needsSizeSelection && <span className="text-destructive">*</span>}
+              <div className="space-y-3 p-4 bg-accent/5 rounded-lg">
+                <label className="text-sm font-semibold block">
+                  <span className="flex items-center gap-2">
+                    Size {needsSizeSelection && <span className="text-destructive text-lg">*</span>}
+                  </span>
                 </label>
-                <Select
-                  value={selectedSize}
-                  onValueChange={setSelectedSize}
-                >
-                  <SelectTrigger className="w-full" data-testid="select-size">
-                    <SelectValue placeholder="Select size" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sizes.map(size => (
-                      <SelectItem key={size} value={size!} data-testid={`option-size-${size}`}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="grid grid-cols-3 gap-2">
+                  {sizes.map(size => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size!)}
+                      className={`py-3 px-2 rounded-lg border-2 font-medium transition-all text-center text-sm ${
+                        selectedSize === size
+                          ? 'border-primary bg-primary text-primary-foreground shadow-md'
+                          : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
+                      }`}
+                      data-testid={`button-size-${size}`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
             {/* Color Selector */}
             {colors.length > 0 && (
-              <div className="space-y-3">
-                <label className="text-sm font-medium">
-                  Color {needsColorSelection && <span className="text-destructive">*</span>}
+              <div className="space-y-3 p-4 bg-accent/5 rounded-lg">
+                <label className="text-sm font-semibold block">
+                  <span className="flex items-center gap-2">
+                    Color {needsColorSelection && <span className="text-destructive text-lg">*</span>}
+                  </span>
                 </label>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                   {colors.map(color => {
                     const isSelected = selectedColor === color;
                     return (
                       <button
                         key={color}
                         onClick={() => setSelectedColor(color!)}
-                        className={`px-4 py-2 rounded-lg border-2 transition-all ${
-                          isSelected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
+                        className={`px-4 py-2 rounded-full border-2 font-medium transition-all text-sm ${
+                          isSelected 
+                            ? 'border-primary bg-primary text-primary-foreground shadow-md scale-105' 
+                            : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
                         }`}
                         data-testid={`button-color-${color}`}
                       >

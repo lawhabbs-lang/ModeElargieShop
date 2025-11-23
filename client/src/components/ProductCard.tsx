@@ -18,7 +18,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-
+    
     if (!defaultVariant) {
       toast({
         title: "Error",
@@ -51,13 +51,14 @@ export default function ProductCard({ product }: ProductCardProps) {
     setLocation(`/product/${product.id}`);
   };
 
-  if (!defaultVariant) return null; // Early return if no variant
-
-  const compareAtPrice = defaultVariant.compareAtPrice;
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toast({ title: "Added to wishlist!" });
+  };
 
   return (
-    <div 
-      className="group border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 cursor-pointer"
+    <button 
+      className="group text-left border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 cursor-pointer bg-background"
       data-testid={`card-product-${product.id}`}
       onClick={handleCardClick}
     >
@@ -68,15 +69,13 @@ export default function ProductCard({ product }: ProductCardProps) {
           alt={product.title}
           className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
           data-testid={`img-product-${product.id}`}
+          loading="lazy"
         />
-
+        
         {/* Quick Actions on Hover */}
         <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              toast({ title: "Added to wishlist!" });
-            }}
+            onClick={handleWishlist}
             className="bg-white p-2 rounded-full shadow-lg hover:bg-primary hover:text-white transition-colors"
             data-testid={`button-wishlist-${product.id}`}
           >
@@ -103,28 +102,15 @@ export default function ProductCard({ product }: ProductCardProps) {
         >
           {product.title}
         </h3>
-
+        
         <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
-              {compareAtPrice ? (
-                <>
-                  <span className="line-through text-muted-foreground text-sm">
-                    ${compareAtPrice.toFixed(2)}
-                  </span>
-                  <span className="text-lg font-bold text-primary">
-                    ${defaultVariant.price.toFixed(2)}
-                  </span>
-                </>
-              ) : (
-                <span 
-                  className="text-lg font-bold text-primary"
-                  data-testid={`text-product-price-${product.id}`}
-                >
-                  ${defaultVariant.price.toFixed(2)}
-                </span>
-              )}
-            </div>
+          <div>
+            <p 
+              className="text-lg font-bold text-primary"
+              data-testid={`text-product-price-${product.id}`}
+            >
+              ${defaultVariant?.price.toFixed(2)}
+            </p>
             {product.variants.length > 1 && (
               <p className="text-xs text-muted-foreground">
                 {product.variants.length} options
@@ -138,10 +124,10 @@ export default function ProductCard({ product }: ProductCardProps) {
             className="rounded-full"
             data-testid={`button-add-to-cart-${product.id}`}
           >
-            <ShoppingCart className="h-4 h-4" />
+            <ShoppingCart className="h-4 w-4" />
           </Button>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
