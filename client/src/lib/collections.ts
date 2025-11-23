@@ -99,7 +99,12 @@ export function categorizeProduct(product: Product): Product {
     return { ...product, collection: 'y2k-retro-sweatpants' };
   }
 
-  // Crossaint Collection (basketball shorts, athletic shorts)
+  // Women's Athletic Shorts to Women & Jewelries (check before Croissant)
+  if (title.includes('women') && (title.includes('short') && (title.includes('sport') || title.includes('athletic')))) {
+    return { ...product, collection: 'jewelry-collection' };
+  }
+
+  // Crossaint Collection (basketball shorts, athletic shorts - but NOT women's)
   if (title.includes('crossaint') || title.includes('basketball short') || 
       (title.includes('short') && (title.includes('sport') || title.includes('athletic')))) {
     return { ...product, collection: 'croissant-collection' };
