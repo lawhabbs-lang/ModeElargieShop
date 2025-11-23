@@ -31,6 +31,7 @@ export const variantSchema = z.object({
   size: z.string().optional(),
   color: z.string().optional(),
   colorHex: z.string().optional(),
+  colorOptionType: z.string().optional(), // e.g., "Drawstring", "Button", "Clothes", "Text"
   inStock: z.boolean().default(true),
 });
 

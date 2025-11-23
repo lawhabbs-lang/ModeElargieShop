@@ -52,6 +52,9 @@ export default function ProductDetailPage() {
       ))
     : [];
 
+  // Get the color option type (e.g., "Drawstring", "Button", "Clothes")
+  const colorOptionType = product?.variants.find(v => v.color && v.colorOptionType)?.colorOptionType || 'Color';
+
   // Find matching variant
   const selectedVariant = product?.variants.find(v => {
     if (sizes.length === 0 && colors.length === 0) return true;
@@ -89,8 +92,8 @@ export default function ProductDetailPage() {
 
     if (colors.length > 0 && !selectedColor) {
       toast({
-        title: "Please select a color",
-        description: "Color is required to add this item to cart",
+        title: `Please select a ${colorOptionType.toLowerCase()}`,
+        description: `${colorOptionType} is required to add this item to cart`,
         variant: "destructive",
       });
       return;
@@ -291,7 +294,7 @@ export default function ProductDetailPage() {
               <div className="space-y-4 border-t border-gray-200 dark:border-gray-800 pt-6">
                 <div>
                   <label className="text-sm font-semibold text-black dark:text-white block mb-3">
-                    COLOR: {selectedColor && <span className="font-normal text-gray-600 dark:text-gray-400">{selectedColor}</span>}
+                    {colorOptionType.toUpperCase()}: {selectedColor && <span className="font-normal text-gray-600 dark:text-gray-400">{selectedColor}</span>}
                   </label>
                   <div className="flex flex-wrap gap-3">
                     {colors.map(color => {

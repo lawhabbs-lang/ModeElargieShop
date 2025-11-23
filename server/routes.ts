@@ -27,6 +27,26 @@ function cleanDescription(text: string): string {
     .trim(); // Remove leading/trailing whitespace
 }
 
+// Helper function to extract color option type (e.g., "Drawstring", "Button", "Clothes") from variant title
+function extractColorOptionType(variantTitle: string): string | undefined {
+  if (!variantTitle) return undefined;
+  
+  const title = variantTitle.toLowerCase();
+  
+  // List of common customizable parts
+  const optionTypes = ['drawstring', 'button', 'buttons', 'text', 'clothes', 'clothing', 'garment', 'print', 'label', 'strap', 'band', 'trim', 'pocket', 'collar', 'cuff'];
+  
+  // Look for matches in the title
+  for (const optionType of optionTypes) {
+    if (title.includes(optionType)) {
+      // Capitalize first letter
+      return optionType.charAt(0).toUpperCase() + optionType.slice(1);
+    }
+  }
+  
+  return undefined;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
 
   // Enable JSON body parsing (added early)
@@ -115,6 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             size: size,
             color: color,
             colorHex: v.options?.color_hex || undefined,
+            colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
             inStock: true,
           };
         }) || [],
@@ -242,6 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               currency: 'USD',
               size: size,
               color: color,
+              colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
             };
           }),
@@ -336,6 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             price: priceValue,
             compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
+            colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
           }],
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main
