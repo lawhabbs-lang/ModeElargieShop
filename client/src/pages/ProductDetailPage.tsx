@@ -251,23 +251,35 @@ export default function ProductDetailPage() {
                 <label className="text-sm font-semibold block">
                   <span className="flex items-center gap-2">
                     Size {needsSizeSelection && <span className="text-destructive text-lg">*</span>}
+                    <span className="text-xs text-muted-foreground font-normal">({sizes.length} available)</span>
                   </span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {sizes.map(size => (
-                    <button
-                      key={size}
-                      onClick={() => setSelectedSize(size!)}
-                      className={`py-3 px-2 rounded-lg border-2 font-medium transition-all text-center text-sm ${
-                        selectedSize === size
-                          ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                          : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
-                      }`}
-                      data-testid={`button-size-${size}`}
-                    >
-                      {size}
-                    </button>
-                  ))}
+                  {sizes.map(size => {
+                    // Check if this size has available colors with current color selection
+                    const sizeHasColor = colors.length === 0 || 
+                      (selectedColor && product.variants.some(v => v.size === size && v.color === selectedColor)) ||
+                      (!selectedColor && product.variants.some(v => v.size === size));
+                    
+                    return (
+                      <button
+                        key={size}
+                        onClick={() => setSelectedSize(size!)}
+                        disabled={colors.length > 0 && selectedColor && !sizeHasColor}
+                        className={`py-3 px-2 rounded-lg border-2 font-medium transition-all text-center text-sm ${
+                          selectedSize === size
+                            ? 'border-primary bg-primary text-primary-foreground shadow-md'
+                            : !sizeHasColor
+                            ? 'border-border bg-muted text-muted-foreground opacity-50 cursor-not-allowed'
+                            : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
+                        }`}
+                        data-testid={`button-size-${size}`}
+                        title={!sizeHasColor ? 'Not available with selected color' : ''}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -278,21 +290,31 @@ export default function ProductDetailPage() {
                 <label className="text-sm font-semibold block">
                   <span className="flex items-center gap-2">
                     Color {needsColorSelection && <span className="text-destructive text-lg">*</span>}
+                    <span className="text-xs text-muted-foreground font-normal">({colors.length} available)</span>
                   </span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {colors.map(color => {
+                    // Check if this color has available sizes with current size selection
+                    const colorHasSize = sizes.length === 0 || 
+                      (selectedSize && product.variants.some(v => v.color === color && v.size === selectedSize)) ||
+                      (!selectedSize && product.variants.some(v => v.color === color));
+                    
                     const isSelected = selectedColor === color;
                     return (
                       <button
                         key={color}
                         onClick={() => setSelectedColor(color!)}
+                        disabled={sizes.length > 0 && selectedSize && !colorHasSize}
                         className={`px-4 py-2 rounded-full border-2 font-medium transition-all text-sm ${
                           isSelected 
                             ? 'border-primary bg-primary text-primary-foreground shadow-md scale-105' 
+                            : !colorHasSize
+                            ? 'border-border bg-muted text-muted-foreground opacity-50 cursor-not-allowed'
                             : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
                         }`}
                         data-testid={`button-color-${color}`}
+                        title={!colorHasSize ? 'Not available with selected size' : ''}
                       >
                         {color}
                       </button>

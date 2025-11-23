@@ -76,10 +76,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           price: (v.price || 0) / 100, // Printify uses cents
           compareAtPrice: ((v.price || 0) / 100) * 4, // 4x for 75% "discount" effect
           currency: 'USD',
-          options: {
-            size: v.options?.size,
-            color: v.options?.color,
-          }
+          size: v.options?.size || undefined,
+          color: v.options?.color || undefined,
+          colorHex: v.options?.color_hex || undefined,
+          inStock: true,
         })) || [],
 
         price: item.variants?.[0] ? (item.variants[0].price || 0) / 100 : 0,
@@ -160,15 +160,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: syncProduct.name || 'Untitled Product',
           description: syncProduct.description || '',
           images: productImages,
-          variants: syncVariants.map((v: any) => ({
-            id: v.id.toString(),
-            title: v.name || 'Default',
-            price: parseFloat(v.retail_price || '0'),
-            compareAtPrice: parseFloat(v.retail_price || '0') * 4, // 4x for variants
-            currency: 'USD',
-          })),
+          variants: syncVariants.map((v: any) => {
+            // Extract size and color from variant options if available
+            let size: string | undefined;
+            let color: string | undefined;
+            
+            if (v.variant_options && Array.isArray(v.variant_options)) {
+              const sizeOption = v.variant_options.find((opt: any) => opt.option_name?.toLowerCase() === 'size' || opt.option_name?.toLowerCase() === 'product');
+              const colorOption = v.variant_options.find((opt: any) => opt.option_name?.toLowerCase() === 'color');
+              
+              if (sizeOption) size = sizeOption.option_value;
+              if (colorOption) color = colorOption.option_value;
+            }
+
+            return {
+              id: v.id.toString(),
+              title: v.name || 'Default',
+              price: parseFloat(v.retail_price || '0'),
+              compareAtPrice: parseFloat(v.retail_price || '0') * 4,
+              currency: 'USD',
+              size: size,
+              color: color,
+              inStock: true,
+            };
+          }),
           price: parseFloat(firstVariant.retail_price || '0'),
-          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4, // 4x for main
+          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4,
           currency: 'USD',
         };
       });

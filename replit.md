@@ -223,19 +223,28 @@ The platform features eight carefully curated collections:
   - Featured on homepage as part of collection showcase
   - Smooth hover interactions with collection styling
 
-## Recent Changes (Latest Update)
+## Shopping Experience Enhancements (Latest Update)
+- ✅ **NEW**: Complete variant fetching system for all POD providers (Printify, Printful, ShineOn)
+- ✅ **NEW**: Full color and size extraction from all provider APIs
+- ✅ **NEW**: Intelligent variant availability checking - disabled options show when unavailable
+- ✅ **NEW**: Smart size/color matching - shows count of available options
+- ✅ **NEW**: Dynamic UI feedback with tooltips explaining why options are disabled
 - ✅ **NEW**: High Fashion Jerseys collection for football and basketball jerseys + -ME- 1s
 - ✅ **NEW**: Automatic product categorization for jersey detection
-- ✅ **NEW**: Replaced running emoji with professional Adidas logo (SiAdidas icon)
-- ✅ **NEW**: Dedicated Adidas Collection with exclusive black/white/red branding
-- ✅ Fixed DOM nesting issues in ProductCard (nested button fix)
-- ✅ Fixed nested paragraph tags in CheckoutPage
-- ✅ Updated schema to include all new collection types
+- ✅ Replaced running emoji with professional Adidas logo (SiAdidas icon)
+- ✅ Fixed women's athletic shorts routing to Women & Jewelries collection
 - ✅ Geolocation-based payment defaults (Paystack/Flutterwave)
 - ✅ Flutterwave integration with smooth callback flow
 - ✅ Product variant selection with exact matching
 - ✅ Professional hero section with animations
 - ✅ Collections system with automatic product routing
+
+## Variant Fetching System
+- **Printify**: Extracts size/color from variant options into top-level fields
+- **Printful**: Parses variant_options array for size and color attributes
+- **ShineOn**: Basic variant support with single variant per product
+- **Frontend**: Smart UI prevents invalid size/color combinations
+- **User Feedback**: Clear indication of available options with counts
 
 ## Code Quality
 - TypeScript for type safety throughout
