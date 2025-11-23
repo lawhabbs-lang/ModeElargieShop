@@ -73,6 +73,16 @@ export default function ProductDetailPage() {
   // Use color-specific images if available, otherwise use product images
   const displayImages = colorSpecificImages.length > 0 ? colorSpecificImages : (product?.images || []);
 
+  // Debug logging
+  useEffect(() => {
+    if (selectedColor && product) {
+      console.log('Color selected:', selectedColor);
+      console.log('Variants for this color:', product.variants.filter(v => v.color === selectedColor));
+      console.log('Color-specific images:', colorSpecificImages);
+      console.log('Display images:', displayImages);
+    }
+  }, [selectedColor, product]);
+
   // Reset image index when color changes
   useEffect(() => {
     setSelectedImageIndex(0);

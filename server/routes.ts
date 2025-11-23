@@ -98,55 +98,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const data = await response.json();
 
-      const products: Product[] = data.data?.map((item: any) => ({
-        id: item.id.toString(),
-        provider: 'printify' as const,
-        title: item.title || 'Untitled Product',
-        description: cleanDescription(item.description || ''),
-        images: item.images?.map((img: any) => img.src) || [],
+      const products: Product[] = data.data?.map((item: any) => {
+        const productImages = item.images?.map((img: any) => img.src) || [];
+        return {
+          id: item.id.toString(),
+          provider: 'printify' as const,
+          title: item.title || 'Untitled Product',
+          description: cleanDescription(item.description || ''),
+          images: productImages,
 
-        variants: item.variants?.map((v: any) => {
-          // Extract size and color from options object or title
-          let size = v.options?.size;
-          let color = v.options?.color;
-          
-          // Fallback: try to extract from title if not in options
-          if (!size || !color) {
-            const title = (v.title || '').toLowerCase();
-            // Common size patterns
-            if (!size) {
-              const sizeMatch = title.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
-              if (sizeMatch) size = sizeMatch[1].toUpperCase();
+          variants: item.variants?.map((v: any) => {
+            // Extract size and color from options object or title
+            let size = v.options?.size;
+            let color = v.options?.color;
+            
+            // Fallback: try to extract from title if not in options
+            if (!size || !color) {
+              const title = (v.title || '').toLowerCase();
+              // Common size patterns
+              if (!size) {
+                const sizeMatch = title.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
+                if (sizeMatch) size = sizeMatch[1].toUpperCase();
+              }
+              // Common color patterns
+              if (!color) {
+                const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
+                const colorMatch = colors.find(c => title.includes(c));
+                if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
+              }
             }
-            // Common color patterns
-            if (!color) {
-              const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
-              const colorMatch = colors.find(c => title.includes(c));
-              if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
-            }
-          }
 
-          return {
-            id: v.id.toString(),
-            title: v.title || 'Default',
-            price: (v.price || 0) / 100,
-            compareAtPrice: ((v.price || 0) / 100) * 4,
-            currency: 'USD',
-            size: size,
-            color: color,
-            colorHex: v.options?.color_hex || undefined,
-            colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
-            image: v.images?.[0]?.src || undefined, // Variant-specific image from Printify
-            inStock: true,
-          };
-        }) || [],
-
-        price: item.variants?.[0] ? (item.variants[0].price || 0) / 100 : 0,
-        compareAtPrice: item.variants?.[0] ? ((item.variants[0].price || 0) / 100) * 4 : 0,
-        currency: 'USD',
-        isFeatured: false,
-      })) || [];
-
+            return {
+              id: v.id.toString(),
+              title: v.title || 'Default',
+              price: (v.price || 0) / 100,
+              compareAtPrice: ((v.price || 0) / 100) * 4,
+              currency: 'USD',
+              size: size,
+              color: color,
+              colorHex: v.options?.color_hex || undefined,
+              colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
+              image: productImages[0] || undefined, // Default to product image
+              inStock: true,
+            };
+          }) || [],
+        };
+      }) || [];
 
       res.json(products);
     } catch (error: any) {
@@ -265,7 +262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               size: size,
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
-              image: v.files?.[0]?.url || undefined, // Variant-specific image from Printful
+              image: productImages[0] || undefined, // Default to product image
               inStock: true,
             };
           }),
@@ -361,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
             colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
-            image: item.image_url || undefined, // Variant-specific image from ShineOn
+            image: imageSources[0] || undefined, // Use product image
           }],
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main
