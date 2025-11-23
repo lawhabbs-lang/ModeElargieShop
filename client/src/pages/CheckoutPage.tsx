@@ -756,20 +756,18 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="mt-6 p-3 bg-primary/10 rounded-md">
-                <p className="text-sm text-muted-foreground">
-                  {isNigerian ? (
-                    <>
-                      <Badge className="mb-2">Default: Paystack</Badge>
-                      <p>Nigerian shoppers get the fastest checkout with Paystack.</p>
-                    </>
-                  ) : (
-                    <>
-                      <Badge className="mb-2">Default: Flutterwave</Badge>
-                      <p>International shoppers get the best rates with Flutterwave.</p>
-                    </>
-                  )}
-                </p>
+              <div className="mt-6 p-3 bg-primary/10 rounded-md space-y-2">
+                {isNigerian ? (
+                  <>
+                    <Badge className="mb-2">Default: Paystack</Badge>
+                    <p className="text-sm text-muted-foreground">Nigerian shoppers get the fastest checkout with Paystack.</p>
+                  </>
+                ) : (
+                  <>
+                    <Badge className="mb-2">Default: Flutterwave</Badge>
+                    <p className="text-sm text-muted-foreground">International shoppers get the best rates with Flutterwave.</p>
+                  </>
+                )}
               </div>
             </div>
           </div>

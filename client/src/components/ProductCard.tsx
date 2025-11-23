@@ -57,8 +57,8 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <button 
-      className="group text-left border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 cursor-pointer bg-background"
+    <div 
+      className="group text-left border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 bg-background cursor-pointer"
       data-testid={`card-product-${product.id}`}
       onClick={handleCardClick}
     >
@@ -78,6 +78,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             onClick={handleWishlist}
             className="bg-white p-2 rounded-full shadow-lg hover:bg-primary hover:text-white transition-colors"
             data-testid={`button-wishlist-${product.id}`}
+            type="button"
           >
             <Heart className="w-4 h-4" />
           </button>
@@ -123,11 +124,12 @@ export default function ProductCard({ product }: ProductCardProps) {
             size="icon"
             className="rounded-full"
             data-testid={`button-add-to-cart-${product.id}`}
+            type="button"
           >
             <ShoppingCart className="h-4 w-4" />
           </Button>
         </div>
       </div>
-    </button>
+    </div>
   );
 }

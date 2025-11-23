@@ -1,6 +1,22 @@
 import { Collection, Product } from "@shared/schema";
 
-export const collections: Collection[] = [
+export interface CollectionWithBranding extends Collection {
+  color?: string;
+  bgColor?: string;
+  textColor?: string;
+  logo?: string;
+}
+
+export const collections: CollectionWithBranding[] = [
+  {
+    id: 'adidas-collection',
+    name: 'Adidas',
+    description: 'Performance meets style with iconic Adidas gear',
+    color: '#000000', // Black
+    bgColor: 'bg-black',
+    textColor: 'text-white',
+    logo: '🏃',
+  },
   {
     id: 'the-mode-collection',
     name: 'The Mode Collection',
@@ -37,6 +53,12 @@ export const collections: Collection[] = [
 export function categorizeProduct(product: Product): Product {
   const title = product.title.toLowerCase();
 
+  // Adidas Collection (highest priority)
+  if (title.includes('adidas') || title.includes('adidas originals') || 
+      title.includes('adidas boost') || title.includes('adidas ultraboost')) {
+    return { ...product, collection: 'adidas-collection' };
+  }
+
   // Overrides: Move specific products to new categories (won't affect others)
   const overrides: Record<string, string> = {
     // From Mode Collection to Women and Jewelries
@@ -50,8 +72,8 @@ export function categorizeProduct(product: Product): Product {
     'spectra': 'hoodies-sweats',
     // Retro CHAOSKEENG from Hoodies to Y2K Retro
     'retro chaoskeeng sweatpants': 'y2k-retro-sweatpants',
-    // Women’s Recycled Athletic Shorts from Croissant to Women and Jewelries
-    'women’s recycled athletic shorts': 'jewelry-collection',
+    // Women's Recycled Athletic Shorts from Croissant to Women and Jewelries
+    'women\'s recycled athletic shorts': 'jewelry-collection',
     // ShineOn watches from Women & Jewelries to The Mode Collection
     'boxed w/ led luxury openwork watch': 'the-mode-collection',
     'black chronograph watch w/ mahogany luxury box': 'the-mode-collection',

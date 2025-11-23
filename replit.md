@@ -203,17 +203,37 @@ Server runs on port 5000 with Vite HMR.
    - Automated order fulfillment webhooks
    - Analytics and conversion tracking
 
+## Collections Available
+The platform features seven carefully curated collections:
+1. **Adidas Collection** - Dedicated performance gear with exclusive black/white/red branding
+2. **The Mode Collection** - Signature tees, shirts, and core clothing items
+3. **Y2K Retro Sweatpants** - Throwback comfort meets modern streetwear
+4. **Croissant Collection** - Basketball shorts and athletic wear essentials
+5. **Cerceaux Sneakers** - Premium footwear and sneaker selection
+6. **Women & Jewelries** - Dresses, swimwear, and sparkling accessories
+7. **Hoodies & Sweats** - Cozy essentials including hoodies and sweatshirts
+
+## Adidas Collection (New)
+- **Branding**: Dedicated collection with black background and white text styling
+- **Automatic Routing**: Products mentioning "Adidas" in title are automatically categorized
+- **UI Features**: 
+  - Special Adidas icon (🏃) on collection cards
+  - Dedicated hero section with black branding on Collections page
+  - Featured on homepage as part of collection showcase
+  - Smooth hover interactions with collection styling
+
 ## Recent Changes (Latest Update)
-- ✅ Implemented geolocation-based payment defaults (Paystack for Nigeria, Flutterwave for international)
-- ✅ Enhanced Flutterwave integration with smooth callback flow
-- ✅ Improved product variant selection UI with visual feedback
-- ✅ Enhanced product detail page with better styling
-- ✅ Updated payment buttons with unique icons and styling
-- ✅ Fixed React hook and DOM nesting errors
-- ✅ Optimized image loading with lazy loading
+- ✅ **NEW**: Dedicated Adidas Collection with exclusive black/white/red branding
+- ✅ **NEW**: Product categorization logic for Adidas brand detection
+- ✅ **NEW**: Enhanced Collections page with dedicated Adidas showcase
+- ✅ Fixed DOM nesting issues in ProductCard (nested button fix)
+- ✅ Fixed nested paragraph tags in CheckoutPage
+- ✅ Updated schema to include 'adidas-collection' in collectionTypes enum
+- ✅ Geolocation-based payment defaults (Paystack/Flutterwave)
+- ✅ Flutterwave integration with smooth callback flow
+- ✅ Product variant selection with exact matching
 - ✅ Professional hero section with animations
-- ✅ Cleaned up unused code and simplified components
-- ✅ Collections system fully operational with showcase on homepage
+- ✅ Collections system with automatic product routing
 
 ## Code Quality
 - TypeScript for type safety throughout
