@@ -1,19 +1,12 @@
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Product } from "@shared/schema";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Heart, Share2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ShoppingCart, Heart, Share2, ChevronLeft, ChevronRight, Truck, RotateCcw } from "lucide-react";
 import { cartStorage } from "@/lib/cart";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Accordion,
   AccordionContent,
@@ -34,58 +27,70 @@ export default function ProductDetailPage() {
     queryKey: ['/api/products'],
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading product...</p>
-        </div>
-      </div>
-    );
-  }
-
   const product = products?.find(p => p.id === id);
 
-  if (!product) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4">Product Not Found</h2>
-          <Button onClick={() => setLocation("/products")} data-testid="button-back-products">
-            Back to Products
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // Extract unique sizes and colors from variants
+  const sizes = product?.variants 
+    ? Array.from(new Set(
+        product.variants
+          .map(v => v.size)
+          .filter(Boolean)
+      )).sort((a, b) => {
+        // Sort sizes numerically if they're numbers, otherwise alphabetically
+        const aNum = parseInt(a!);
+        const bNum = parseInt(b!);
+        if (!isNaN(aNum) && !isNaN(bNum)) return aNum - bNum;
+        return (a || '').localeCompare(b || '');
+      })
+    : [];
 
-  // Group variants by size and color
-  const sizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
-  const colors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
+  const colors = product?.variants
+    ? Array.from(new Set(
+        product.variants
+          .map(v => v.color)
+          .filter(Boolean)
+      ))
+    : [];
 
-  // Find the matching variant based on selected size AND color
-  const selectedVariant = product.variants.find(v => {
-    const sizeMatches = !selectedSize || v.size === selectedSize;
-    const colorMatches = !selectedColor || v.color === selectedColor;
+  // Find matching variant
+  const selectedVariant = product?.variants.find(v => {
+    if (sizes.length === 0 && colors.length === 0) return true;
+    const sizeMatches = sizes.length === 0 || !selectedSize || v.size === selectedSize;
+    const colorMatches = colors.length === 0 || !selectedColor || v.color === selectedColor;
     return sizeMatches && colorMatches;
   });
 
-  // Check if we need selections and if a valid variant exists
-  const needsSizeSelection = sizes.length > 0 && !selectedSize;
-  const needsColorSelection = colors.length > 0 && !selectedColor;
-  const hasInvalidCombination = (selectedSize || selectedColor) && !selectedVariant;
-  const canAddToCart = !needsSizeSelection && !needsColorSelection && selectedVariant;
+  // Get available sizes for selected color
+  const availableSizesForColor = selectedColor && sizes.length > 0
+    ? sizes.filter(size => 
+        product?.variants.some(v => v.size === size && v.color === selectedColor)
+      )
+    : sizes;
+
+  // Get available colors for selected size
+  const availableColorsForSize = selectedSize && colors.length > 0
+    ? colors.filter(color => 
+        product?.variants.some(v => v.color === color && v.size === selectedSize)
+      )
+    : colors;
 
   const handleAddToCart = () => {
-    if (!canAddToCart) {
-      const missing = [];
-      if (needsSizeSelection) missing.push("size");
-      if (needsColorSelection) missing.push("color");
-      
+    if (!product) return;
+
+    // Validation
+    if (sizes.length > 0 && !selectedSize) {
       toast({
-        title: "Selection Required",
-        description: `Please select ${missing.join(" and ")} before adding to cart`,
+        title: "Please select a size",
+        description: "Size is required to add this item to cart",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (colors.length > 0 && !selectedColor) {
+      toast({
+        title: "Please select a color",
+        description: "Color is required to add this item to cart",
         variant: "destructive",
       });
       return;
@@ -93,7 +98,7 @@ export default function ProductDetailPage() {
 
     if (!selectedVariant) {
       toast({
-        title: "Variant not available",
+        title: "Item not available",
         description: "This combination is not available",
         variant: "destructive",
       });
@@ -112,45 +117,73 @@ export default function ProductDetailPage() {
     });
 
     toast({
-      title: "Added to cart!",
-      description: `${quantity} × ${product.title} added to your cart`,
+      title: "Added to your bag!",
+      description: `${quantity} × ${product.title}`,
     });
 
     window.dispatchEvent(new Event('cartUpdated'));
   };
 
   const nextImage = () => {
+    if (!product) return;
     setSelectedImageIndex((prev) => 
       prev === product.images.length - 1 ? 0 : prev + 1
     );
   };
 
   const prevImage = () => {
+    if (!product) return;
     setSelectedImageIndex((prev) => 
       prev === 0 ? product.images.length - 1 : prev - 1
     );
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black">
+        <div className="text-center">
+          <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading product...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Product Not Found</h2>
+          <Button onClick={() => setLocation("/products")} data-testid="button-back-products">
+            Back to Products
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white dark:bg-black">
       {/* Breadcrumb */}
-      <div className="container mx-auto px-4 py-4">
-        <button
-          onClick={() => setLocation("/products")}
-          className="flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
-          data-testid="button-back-breadcrumb"
-        >
-          <ChevronLeft className="w-4 h-4 mr-1" />
-          Back to Products
-        </button>
+      <div className="border-b border-gray-200 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <button
+            onClick={() => setLocation("/products")}
+            className="flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+            data-testid="button-back-breadcrumb"
+          >
+            <ChevronLeft className="w-4 h-4 mr-1" />
+            Back to Products
+          </button>
+        </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-          {/* Image Gallery */}
+          {/* LEFT: Image Gallery - FashionNova Style */}
           <div className="space-y-4">
-            {/* Main Image */}
-            <div className="relative aspect-square bg-muted rounded-lg overflow-hidden group">
+            {/* Main Image - Large and Prominent */}
+            <div className="relative bg-gray-100 dark:bg-gray-900 rounded-lg overflow-hidden aspect-square group">
               {product.images.length > 0 ? (
                 <>
                   <img
@@ -163,17 +196,17 @@ export default function ProductDetailPage() {
                     <>
                       <button
                         onClick={prevImage}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/95 dark:bg-black/95 hover:bg-white dark:hover:bg-black p-3 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         data-testid="button-prev-image"
                       >
-                        <ChevronLeft className="w-6 h-6" />
+                        <ChevronLeft className="w-5 h-5" />
                       </button>
                       <button
                         onClick={nextImage}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/95 dark:bg-black/95 hover:bg-white dark:hover:bg-black p-3 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         data-testid="button-next-image"
                       >
-                        <ChevronRight className="w-6 h-6" />
+                        <ChevronRight className="w-5 h-5" />
                       </button>
                     </>
                   )}
@@ -185,15 +218,17 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            {/* Thumbnail Images */}
+            {/* Thumbnail Images - Grid Below */}
             {product.images.length > 1 && (
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-5 gap-2">
                 {product.images.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelectedImageIndex(idx)}
                     className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
-                      selectedImageIndex === idx ? 'border-primary' : 'border-transparent'
+                      selectedImageIndex === idx 
+                        ? 'border-black dark:border-white' 
+                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-400 dark:hover:border-gray-600'
                     }`}
                     data-testid={`button-thumbnail-${idx}`}
                   >
@@ -208,135 +243,141 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          {/* Product Info */}
+          {/* RIGHT: Product Info - FashionNova Style */}
           <div className="space-y-6">
+            {/* Title and Price */}
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold mb-2" data-testid="text-product-title">
+              <h1 className="text-3xl md:text-4xl font-bold mb-4 text-black dark:text-white" data-testid="text-product-title">
                 {product.title}
               </h1>
-              <div className="flex items-center gap-4">
+
+              {/* Price Display */}
+              <div className="flex items-baseline gap-3 mb-4">
                 {selectedVariant ? (
-                  <p className="text-3xl font-bold text-primary" data-testid="text-product-price">
-                    ${selectedVariant.price.toFixed(2)}
-                  </p>
+                  <>
+                    <p className="text-4xl font-bold text-black dark:text-white" data-testid="text-product-price">
+                      ${selectedVariant.price.toFixed(2)}
+                    </p>
+                    {selectedVariant.compareAtPrice && selectedVariant.compareAtPrice > selectedVariant.price && (
+                      <p className="text-xl text-gray-500 line-through">
+                        ${selectedVariant.compareAtPrice.toFixed(2)}
+                      </p>
+                    )}
+                  </>
                 ) : (
-                  <p className="text-3xl font-bold text-muted-foreground" data-testid="text-product-price">
-                    {product.variants[0]?.price ? `$${product.variants[0].price.toFixed(2)}` : 'Select options'}
+                  <p className="text-3xl font-bold text-gray-500 dark:text-gray-400">
+                    {product.price ? `$${product.price.toFixed(2)}` : 'Select options'}
                   </p>
-                )}
-                {product.isFeatured && (
-                  <Badge variant="secondary" className="bg-primary/10 text-primary">
-                    Featured
-                  </Badge>
                 )}
               </div>
-              {hasInvalidCombination && (
-                <p className="text-sm text-destructive mt-2" data-testid="text-invalid-combination">
-                  This combination is not available. Please select different options.
-                </p>
+
+              {/* Rating/Featured Badge */}
+              {product.isFeatured && (
+                <Badge variant="secondary" className="bg-primary/10 text-primary mb-4">
+                  Featured
+                </Badge>
               )}
             </div>
 
+            {/* Description */}
             {product.description && (
-              <div className="prose max-w-none">
-                <p className="text-muted-foreground" data-testid="text-product-description">
-                  {product.description}
-                </p>
-              </div>
+              <p className="text-gray-700 dark:text-gray-300 leading-relaxed" data-testid="text-product-description">
+                {product.description}
+              </p>
             )}
 
-            {/* Size Selector */}
-            {sizes.length > 0 && (
-              <div className="space-y-3 p-4 bg-accent/5 rounded-lg">
-                <label className="text-sm font-semibold block">
-                  <span className="flex items-center gap-2">
-                    Size {needsSizeSelection && <span className="text-destructive text-lg">*</span>}
-                    <span className="text-xs text-muted-foreground font-normal">({sizes.length} available)</span>
-                  </span>
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {sizes.map(size => {
-                    // Check if this size has available colors with current color selection
-                    const sizeHasColor = colors.length === 0 || 
-                      (selectedColor && product.variants.some(v => v.size === size && v.color === selectedColor)) ||
-                      (!selectedColor && product.variants.some(v => v.size === size));
-                    
-                    return (
-                      <button
-                        key={size}
-                        onClick={() => setSelectedSize(size!)}
-                        disabled={colors.length > 0 && selectedColor && !sizeHasColor}
-                        className={`py-3 px-2 rounded-lg border-2 font-medium transition-all text-center text-sm ${
-                          selectedSize === size
-                            ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                            : !sizeHasColor
-                            ? 'border-border bg-muted text-muted-foreground opacity-50 cursor-not-allowed'
-                            : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
-                        }`}
-                        data-testid={`button-size-${size}`}
-                        title={!sizeHasColor ? 'Not available with selected color' : ''}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Color Selector */}
+            {/* COLORS Section */}
             {colors.length > 0 && (
-              <div className="space-y-3 p-4 bg-accent/5 rounded-lg">
-                <label className="text-sm font-semibold block">
-                  <span className="flex items-center gap-2">
-                    Color {needsColorSelection && <span className="text-destructive text-lg">*</span>}
-                    <span className="text-xs text-muted-foreground font-normal">({colors.length} available)</span>
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {colors.map(color => {
-                    // Check if this color has available sizes with current size selection
-                    const colorHasSize = sizes.length === 0 || 
-                      (selectedSize && product.variants.some(v => v.color === color && v.size === selectedSize)) ||
-                      (!selectedSize && product.variants.some(v => v.color === color));
-                    
-                    const isSelected = selectedColor === color;
-                    return (
-                      <button
-                        key={color}
-                        onClick={() => setSelectedColor(color!)}
-                        disabled={sizes.length > 0 && selectedSize && !colorHasSize}
-                        className={`px-4 py-2 rounded-full border-2 font-medium transition-all text-sm ${
-                          isSelected 
-                            ? 'border-primary bg-primary text-primary-foreground shadow-md scale-105' 
-                            : !colorHasSize
-                            ? 'border-border bg-muted text-muted-foreground opacity-50 cursor-not-allowed'
-                            : 'border-border bg-background hover:border-primary/50 hover:bg-primary/5'
-                        }`}
-                        data-testid={`button-color-${color}`}
-                        title={!colorHasSize ? 'Not available with selected size' : ''}
-                      >
-                        {color}
-                      </button>
-                    );
-                  })}
+              <div className="space-y-4 border-t border-gray-200 dark:border-gray-800 pt-6">
+                <div>
+                  <label className="text-sm font-semibold text-black dark:text-white block mb-3">
+                    COLOR: {selectedColor && <span className="font-normal text-gray-600 dark:text-gray-400">{selectedColor}</span>}
+                  </label>
+                  <div className="flex flex-wrap gap-3">
+                    {colors.map(color => {
+                      const isAvailable = !selectedSize || availableColorsForSize.includes(color);
+                      const isSelected = selectedColor === color;
+
+                      return (
+                        <button
+                          key={color}
+                          onClick={() => setSelectedColor(color!)}
+                          disabled={!isAvailable}
+                          className={`h-10 w-10 rounded-full border-2 transition-all ${
+                            isSelected
+                              ? 'border-black dark:border-white ring-2 ring-offset-2 ring-black dark:ring-white'
+                              : !isAvailable
+                              ? 'border-gray-200 dark:border-gray-700 opacity-30 cursor-not-allowed'
+                              : 'border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white'
+                          }`}
+                          style={{
+                            backgroundColor: color ? (color.toLowerCase() === 'white' ? '#f5f5f5' : 
+                                            color.toLowerCase() === 'black' ? '#1a1a1a' :
+                                            color.toLowerCase() === 'red' ? '#dc2626' :
+                                            color.toLowerCase() === 'blue' ? '#2563eb' :
+                                            color.toLowerCase() === 'gray' ? '#6b7280' :
+                                            color.toLowerCase().startsWith('#') ? color : undefined) : undefined,
+                          }}
+                          data-testid={`button-color-${color}`}
+                          title={!isAvailable ? `Not available${selectedSize ? ' with selected size' : ''}` : ''}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Quantity Selector */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium">Quantity</label>
-              <div className="flex items-center gap-3">
+            {/* SIZES Section */}
+            {sizes.length > 0 && (
+              <div className="space-y-4 border-t border-gray-200 dark:border-gray-800 pt-6">
+                <div>
+                  <label className="text-sm font-semibold text-black dark:text-white block mb-3">
+                    SIZE: {selectedSize && <span className="font-normal text-gray-600 dark:text-gray-400">{selectedSize}</span>}
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {sizes.map(size => {
+                      const isAvailable = !selectedColor || availableSizesForColor.includes(size);
+                      const isSelected = selectedSize === size;
+
+                      return (
+                        <button
+                          key={size}
+                          onClick={() => setSelectedSize(size!)}
+                          disabled={!isAvailable}
+                          className={`py-3 px-2 rounded-lg border-2 font-semibold text-center text-sm transition-all ${
+                            isSelected
+                              ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                              : !isAvailable
+                              ? 'border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600 opacity-50 cursor-not-allowed'
+                              : 'border-gray-300 dark:border-gray-700 text-black dark:text-white hover:border-black dark:hover:border-white'
+                          }`}
+                          data-testid={`button-size-${size}`}
+                          title={!isAvailable ? `Not available${selectedColor ? ' with selected color' : ''}` : ''}
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* QUANTITY Section */}
+            <div className="space-y-3 border-t border-gray-200 dark:border-gray-800 pt-6">
+              <label className="text-sm font-semibold text-black dark:text-white block">QUANTITY</label>
+              <div className="flex items-center gap-4">
                 <Button
                   variant="outline"
                   size="icon"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   data-testid="button-decrease-quantity"
+                  className="rounded-lg"
                 >
-                  -
+                  −
                 </Button>
-                <span className="text-lg font-medium w-12 text-center" data-testid="text-quantity">
+                <span className="text-lg font-semibold w-8 text-center text-black dark:text-white" data-testid="text-quantity">
                   {quantity}
                 </span>
                 <Button
@@ -344,74 +385,89 @@ export default function ProductDetailPage() {
                   size="icon"
                   onClick={() => setQuantity(quantity + 1)}
                   data-testid="button-increase-quantity"
+                  className="rounded-lg"
                 >
                   +
                 </Button>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="space-y-3">
+            {/* ACTION BUTTONS - Prominent Add to Cart */}
+            <div className="space-y-3 pt-6">
               <Button
                 size="lg"
-                className="w-full"
+                className="w-full bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 dark:text-black text-white font-bold text-lg rounded-lg py-6"
                 onClick={handleAddToCart}
-                disabled={!canAddToCart}
                 data-testid="button-add-to-cart"
               >
-                <ShoppingCart className="w-5 h-5 mr-2" />
-                {hasInvalidCombination ? 'Combination Not Available' : canAddToCart ? 'Add to Cart' : 'Select Options'}
+                <ShoppingCart className="w-6 h-6 mr-2" />
+                ADD TO BAG
               </Button>
-              
-              <div className="flex gap-3">
-                <Button variant="outline" size="lg" className="flex-1" data-testid="button-wishlist">
+
+              <div className="grid grid-cols-2 gap-3">
+                <Button 
+                  variant="outline" 
+                  size="lg" 
+                  className="rounded-lg border-2 border-gray-300 dark:border-gray-700"
+                  data-testid="button-wishlist"
+                >
                   <Heart className="w-5 h-5 mr-2" />
-                  Wishlist
+                  Save
                 </Button>
-                <Button variant="outline" size="lg" className="flex-1" data-testid="button-share">
+                <Button 
+                  variant="outline" 
+                  size="lg"
+                  className="rounded-lg border-2 border-gray-300 dark:border-gray-700"
+                  data-testid="button-share"
+                >
                   <Share2 className="w-5 h-5 mr-2" />
                   Share
                 </Button>
               </div>
             </div>
 
+            {/* Info Cards */}
+            <div className="space-y-3 border-t border-gray-200 dark:border-gray-800 pt-6">
+              <div className="flex gap-3 items-start">
+                <Truck className="w-5 h-5 mt-1 text-gray-600 dark:text-gray-400 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-sm text-black dark:text-white">Free Shipping</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">On orders over $100</p>
+                </div>
+              </div>
+              <div className="flex gap-3 items-start">
+                <RotateCcw className="w-5 h-5 mt-1 text-gray-600 dark:text-gray-400 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-sm text-black dark:text-white">Easy Returns</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">30-day return policy</p>
+                </div>
+              </div>
+            </div>
+
             {/* Product Details Accordion */}
-            <Accordion type="single" collapsible className="w-full">
+            <Accordion type="single" collapsible className="border-t border-gray-200 dark:border-gray-800 pt-6">
               <AccordionItem value="details">
-                <AccordionTrigger data-testid="accordion-details">Product Details</AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p>Provider: {product.provider}</p>
-                    <p>Available Variants: {product.variants.length}</p>
-                    {selectedVariant && (
-                      <>
-                        {selectedVariant.size && <p>Size: {selectedVariant.size}</p>}
-                        {selectedVariant.color && <p>Color: {selectedVariant.color}</p>}
-                      </>
-                    )}
-                  </div>
+                <AccordionTrigger className="text-sm font-semibold text-black dark:text-white">
+                  Details
+                </AccordionTrigger>
+                <AccordionContent className="text-gray-600 dark:text-gray-400">
+                  {product.description || 'No details available'}
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="shipping">
-                <AccordionTrigger data-testid="accordion-shipping">Shipping & Returns</AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p>• Free shipping on orders over $50</p>
-                    <p>• Standard delivery: 5-7 business days</p>
-                    <p>• Express delivery available</p>
-                    <p>• 30-day return policy</p>
-                  </div>
+                <AccordionTrigger className="text-sm font-semibold text-black dark:text-white">
+                  Shipping & Returns
+                </AccordionTrigger>
+                <AccordionContent className="text-gray-600 dark:text-gray-400">
+                  Free shipping on orders over $100. Easy 30-day returns for all items.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="care">
-                <AccordionTrigger data-testid="accordion-care">Care Instructions</AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p>• Machine wash cold</p>
-                    <p>• Tumble dry low</p>
-                    <p>• Do not bleach</p>
-                    <p>• Iron on low heat if needed</p>
-                  </div>
+                <AccordionTrigger className="text-sm font-semibold text-black dark:text-white">
+                  Care Instructions
+                </AccordionTrigger>
+                <AccordionContent className="text-gray-600 dark:text-gray-400">
+                  Machine wash cold with like colors. Tumble dry low. Avoid bleach.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

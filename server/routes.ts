@@ -70,20 +70,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: item.description || '',
         images: item.images?.map((img: any) => img.src) || [],
 
-        variants: item.variants?.map((v: any) => ({
-          id: v.id.toString(),
-          title: v.title || 'Default',
-          price: (v.price || 0) / 100, // Printify uses cents
-          compareAtPrice: ((v.price || 0) / 100) * 4, // 4x for 75% "discount" effect
-          currency: 'USD',
-          size: v.options?.size || undefined,
-          color: v.options?.color || undefined,
-          colorHex: v.options?.color_hex || undefined,
-          inStock: true,
-        })) || [],
+        variants: item.variants?.map((v: any) => {
+          // Extract size and color from options object or title
+          let size = v.options?.size;
+          let color = v.options?.color;
+          
+          // Fallback: try to extract from title if not in options
+          if (!size || !color) {
+            const title = (v.title || '').toLowerCase();
+            // Common size patterns
+            if (!size) {
+              const sizeMatch = title.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
+              if (sizeMatch) size = sizeMatch[1].toUpperCase();
+            }
+            // Common color patterns
+            if (!color) {
+              const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
+              const colorMatch = colors.find(c => title.includes(c));
+              if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
+            }
+          }
+
+          return {
+            id: v.id.toString(),
+            title: v.title || 'Default',
+            price: (v.price || 0) / 100,
+            compareAtPrice: ((v.price || 0) / 100) * 4,
+            currency: 'USD',
+            size: size,
+            color: color,
+            colorHex: v.options?.color_hex || undefined,
+            inStock: true,
+          };
+        }) || [],
 
         price: item.variants?.[0] ? (item.variants[0].price || 0) / 100 : 0,
-        compareAtPrice: item.variants?.[0] ? ((item.variants[0].price || 0) / 100) * 4 : 0, // 4x for main
+        compareAtPrice: item.variants?.[0] ? ((item.variants[0].price || 0) / 100) * 4 : 0,
         currency: 'USD',
       })) || [];
 
@@ -161,16 +183,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: syncProduct.description || '',
           images: productImages,
           variants: syncVariants.map((v: any) => {
-            // Extract size and color from variant options if available
+            // Extract size and color from variant options
             let size: string | undefined;
             let color: string | undefined;
             
             if (v.variant_options && Array.isArray(v.variant_options)) {
-              const sizeOption = v.variant_options.find((opt: any) => opt.option_name?.toLowerCase() === 'size' || opt.option_name?.toLowerCase() === 'product');
-              const colorOption = v.variant_options.find((opt: any) => opt.option_name?.toLowerCase() === 'color');
+              // Look for size option
+              const sizeOption = v.variant_options.find((opt: any) => {
+                const name = opt.option_name?.toLowerCase() || '';
+                return name === 'size' || name === 'product' || name === 'product type';
+              });
+              
+              // Look for color option
+              const colorOption = v.variant_options.find((opt: any) => {
+                const name = opt.option_name?.toLowerCase() || '';
+                return name === 'color' || name === 'colours';
+              });
               
               if (sizeOption) size = sizeOption.option_value;
               if (colorOption) color = colorOption.option_value;
+            }
+
+            // Fallback: extract from name if not found
+            if (!size || !color) {
+              const name = (v.name || '').toLowerCase();
+              if (!size) {
+                const sizeMatch = name.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
+                if (sizeMatch) size = sizeMatch[1].toUpperCase();
+              }
+              if (!color) {
+                const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
+                const colorMatch = colors.find(c => name.includes(c));
+                if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
+              }
             }
 
             return {
