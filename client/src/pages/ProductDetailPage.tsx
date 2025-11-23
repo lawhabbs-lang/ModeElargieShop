@@ -63,30 +63,8 @@ export default function ProductDetailPage() {
     return sizeMatches && colorMatches;
   });
 
-  // Get images for the selected color
-  const colorSpecificImages = selectedColor && product
-    ? product.variants
-        .filter(v => v.color === selectedColor && v.image)
-        .map(v => v.image!)
-    : [];
-
-  // Use color-specific images if available, otherwise use product images
-  const displayImages = colorSpecificImages.length > 0 ? colorSpecificImages : (product?.images || []);
-
-  // Debug logging
-  useEffect(() => {
-    if (selectedColor && product) {
-      console.log('Color selected:', selectedColor);
-      console.log('Variants for this color:', product.variants.filter(v => v.color === selectedColor));
-      console.log('Color-specific images:', colorSpecificImages);
-      console.log('Display images:', displayImages);
-    }
-  }, [selectedColor, product]);
-
-  // Reset image index when color changes
-  useEffect(() => {
-    setSelectedImageIndex(0);
-  }, [selectedColor]);
+  // Always use product images (they don't vary by color in POD APIs)
+  const displayImages = product?.images || [];
 
   // Get available sizes for selected color
   const availableSizesForColor = selectedColor && sizes.length > 0
@@ -323,36 +301,29 @@ export default function ProductDetailPage() {
                     {colors.map(color => {
                       const isAvailable = !selectedSize || availableColorsForSize.includes(color);
                       const isSelected = selectedColor === color;
-                      const hasColorImage = product?.variants.some(v => v.color === color && v.image);
-
                       return (
-                        <div key={color} className="relative">
-                          <button
-                            onClick={() => setSelectedColor(color!)}
-                            disabled={!isAvailable}
-                            className={`h-10 w-10 rounded-full border-2 transition-all ${
-                              isSelected
-                                ? 'border-black dark:border-white ring-2 ring-offset-2 ring-black dark:ring-white'
-                                : !isAvailable
-                                ? 'border-gray-200 dark:border-gray-700 opacity-30 cursor-not-allowed'
-                                : 'border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white'
-                            }`}
-                            style={{
-                              backgroundColor: color ? (color.toLowerCase() === 'white' ? '#f5f5f5' : 
-                                              color.toLowerCase() === 'black' ? '#1a1a1a' :
-                                              color.toLowerCase() === 'red' ? '#dc2626' :
-                                              color.toLowerCase() === 'blue' ? '#2563eb' :
-                                              color.toLowerCase() === 'gray' ? '#6b7280' :
-                                              color.toLowerCase().startsWith('#') ? color : undefined) : undefined,
-                            }}
-                            data-testid={`button-color-${color}`}
-                            title={!isAvailable ? `Not available${selectedSize ? ' with selected size' : ''}` : hasColorImage ? `${color} - Color-specific image available!` : color}
-                          />
-                          {/* Indicator for color-specific images */}
-                          {hasColorImage && (
-                            <div className={`absolute -top-1 -right-1 w-3 h-3 rounded-full ${isSelected ? 'bg-black dark:bg-white' : 'bg-blue-500'} transition-colors`} title="Image updates when selected" />
-                          )}
-                        </div>
+                        <button
+                          key={color}
+                          onClick={() => setSelectedColor(color!)}
+                          disabled={!isAvailable}
+                          className={`h-10 w-10 rounded-full border-2 transition-all ${
+                            isSelected
+                              ? 'border-black dark:border-white ring-2 ring-offset-2 ring-black dark:ring-white'
+                              : !isAvailable
+                              ? 'border-gray-200 dark:border-gray-700 opacity-30 cursor-not-allowed'
+                              : 'border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white'
+                          }`}
+                          style={{
+                            backgroundColor: color ? (color.toLowerCase() === 'white' ? '#f5f5f5' : 
+                                            color.toLowerCase() === 'black' ? '#1a1a1a' :
+                                            color.toLowerCase() === 'red' ? '#dc2626' :
+                                            color.toLowerCase() === 'blue' ? '#2563eb' :
+                                            color.toLowerCase() === 'gray' ? '#6b7280' :
+                                            color.toLowerCase().startsWith('#') ? color : undefined) : undefined,
+                          }}
+                          data-testid={`button-color-${color}`}
+                          title={!isAvailable ? `Not available${selectedSize ? ' with selected size' : ''}` : color}
+                        />
                       );
                     })}
                   </div>
