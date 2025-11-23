@@ -17,6 +17,11 @@ export const collections: CollectionWithBranding[] = [
     textColor: 'text-white',
   },
   {
+    id: 'high-fashion-jerseys',
+    name: 'High Fashion Jerseys',
+    description: 'Premium football and basketball jerseys including iconic -ME- 1s',
+  },
+  {
     id: 'the-mode-collection',
     name: 'The Mode Collection',
     description: 'Signature clothes, tees, and shirts that define your style',
@@ -52,7 +57,14 @@ export const collections: CollectionWithBranding[] = [
 export function categorizeProduct(product: Product): Product {
   const title = product.title.toLowerCase();
 
-  // Adidas Collection (highest priority)
+  // High Fashion Jerseys Collection (highest priority - before Adidas)
+  if (title.includes('jersey') || title.includes('football jersey') || 
+      title.includes('basketball jersey') || title.includes('-me- 1') ||
+      title.includes('-me-1') || title.includes('me 1s')) {
+    return { ...product, collection: 'high-fashion-jerseys' };
+  }
+
+  // Adidas Collection
   if (title.includes('adidas') || title.includes('adidas originals') || 
       title.includes('adidas boost') || title.includes('adidas ultraboost')) {
     return { ...product, collection: 'adidas-collection' };

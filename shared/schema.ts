@@ -3,6 +3,7 @@ import { z } from "zod";
 // Collection types
 export const collectionTypes = [
   'adidas-collection',
+  'high-fashion-jerseys',
   'the-mode-collection',
   'y2k-retro-sweatpants',
   'croissant-collection',

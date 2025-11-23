@@ -204,14 +204,15 @@ Server runs on port 5000 with Vite HMR.
    - Analytics and conversion tracking
 
 ## Collections Available
-The platform features seven carefully curated collections:
+The platform features eight carefully curated collections:
 1. **Adidas Collection** - Dedicated performance gear with exclusive black/white/red branding
-2. **The Mode Collection** - Signature tees, shirts, and core clothing items
-3. **Y2K Retro Sweatpants** - Throwback comfort meets modern streetwear
-4. **Croissant Collection** - Basketball shorts and athletic wear essentials
-5. **Cerceaux Sneakers** - Premium footwear and sneaker selection
-6. **Women & Jewelries** - Dresses, swimwear, and sparkling accessories
-7. **Hoodies & Sweats** - Cozy essentials including hoodies and sweatshirts
+2. **High Fashion Jerseys** - Premium football and basketball jerseys including iconic -ME- 1s
+3. **The Mode Collection** - Signature tees, shirts, and core clothing items
+4. **Y2K Retro Sweatpants** - Throwback comfort meets modern streetwear
+5. **Croissant Collection** - Basketball shorts and athletic wear essentials
+6. **Cerceaux Sneakers** - Premium footwear and sneaker selection
+7. **Women & Jewelries** - Dresses, swimwear, and sparkling accessories
+8. **Hoodies & Sweats** - Cozy essentials including hoodies and sweatshirts
 
 ## Adidas Collection (New)
 - **Branding**: Dedicated collection with black background and white text styling
@@ -223,12 +224,13 @@ The platform features seven carefully curated collections:
   - Smooth hover interactions with collection styling
 
 ## Recent Changes (Latest Update)
+- ✅ **NEW**: High Fashion Jerseys collection for football and basketball jerseys + -ME- 1s
+- ✅ **NEW**: Automatic product categorization for jersey detection
+- ✅ **NEW**: Replaced running emoji with professional Adidas logo (SiAdidas icon)
 - ✅ **NEW**: Dedicated Adidas Collection with exclusive black/white/red branding
-- ✅ **NEW**: Product categorization logic for Adidas brand detection
-- ✅ **NEW**: Enhanced Collections page with dedicated Adidas showcase
 - ✅ Fixed DOM nesting issues in ProductCard (nested button fix)
 - ✅ Fixed nested paragraph tags in CheckoutPage
-- ✅ Updated schema to include 'adidas-collection' in collectionTypes enum
+- ✅ Updated schema to include all new collection types
 - ✅ Geolocation-based payment defaults (Paystack/Flutterwave)
 - ✅ Flutterwave integration with smooth callback flow
 - ✅ Product variant selection with exact matching
