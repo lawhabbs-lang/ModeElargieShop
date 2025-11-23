@@ -36,10 +36,35 @@ declare global {
   }
 }
 
+// Country code to currency mapping
+const COUNTRY_CURRENCY_MAP: { [key: string]: { currency: string; country: string } } = {
+  'NG': { currency: 'NGN', country: 'Nigeria' },
+  'US': { currency: 'USD', country: 'United States' },
+  'GB': { currency: 'GBP', country: 'United Kingdom' },
+  'DE': { currency: 'EUR', country: 'Germany' },
+  'FR': { currency: 'EUR', country: 'France' },
+  'ES': { currency: 'EUR', country: 'Spain' },
+  'IT': { currency: 'EUR', country: 'Italy' },
+  'NL': { currency: 'EUR', country: 'Netherlands' },
+  'BE': { currency: 'EUR', country: 'Belgium' },
+  'AT': { currency: 'EUR', country: 'Austria' },
+  'CH': { currency: 'EUR', country: 'Switzerland' },
+  'SE': { currency: 'EUR', country: 'Sweden' },
+  'NO': { currency: 'EUR', country: 'Norway' },
+  'DK': { currency: 'EUR', country: 'Denmark' },
+  'CA': { currency: 'USD', country: 'Canada' },
+  'AU': { currency: 'USD', country: 'Australia' },
+  'JP': { currency: 'USD', country: 'Japan' },
+  'ZA': { currency: 'USD', country: 'South Africa' },
+  'KE': { currency: 'USD', country: 'Kenya' },
+  'GH': { currency: 'USD', country: 'Ghana' },
+};
+
 export default function CheckoutPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [selectedCurrency, setSelectedCurrency] = useState<string>("USD");
+  const [detectedCountry, setDetectedCountry] = useState<string>("");
   const [cartItems] = useState(cartStorage.getCart());
   const [isPaystackLoaded, setIsPaystackLoaded] = useState(false);
   const [isGooglePayReady, setIsGooglePayReady] = useState(false);
@@ -60,20 +85,33 @@ export default function CheckoutPage() {
     },
   });
 
-  // Detect location and set default payment method
+  // Detect location and set default payment method + currency
   useEffect(() => {
     const detectLocation = async () => {
       try {
         const response = await fetch('https://ipapi.co/json/');
         const data = await response.json();
-        const country = data.country_code;
-        setIsNigerian(country === 'NG');
-        if (country === 'NG') {
-          form.setValue('country', 'Nigeria');
+        const countryCode = data.country_code;
+        const countryName = data.country_name || 'Unknown';
+        
+        setDetectedCountry(countryName);
+        setIsNigerian(countryCode === 'NG');
+        
+        // Map country to currency
+        const mappedData = COUNTRY_CURRENCY_MAP[countryCode];
+        if (mappedData) {
+          setSelectedCurrency(mappedData.currency);
+          form.setValue('country', mappedData.country);
+        } else {
+          // Default to international with Flutterwave
+          setSelectedCurrency('USD');
+          form.setValue('country', countryName);
         }
       } catch (error) {
         console.log('Location detection failed, using default');
-        setIsNigerian(true); // Default to Nigeria
+        setIsNigerian(true);
+        setSelectedCurrency('NGN');
+        setDetectedCountry('Nigeria');
       }
     };
     
@@ -546,7 +584,7 @@ export default function CheckoutPage() {
                     name="state"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>State</FormLabel>
+                        <FormLabel>State/Province</FormLabel>
                         <FormControl>
                           <Input {...field} data-testid="input-state" />
                         </FormControl>
@@ -556,19 +594,51 @@ export default function CheckoutPage() {
                   />
                 </div>
 
+                <FormField
+                  control={form.control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Country <Badge variant="outline" className="ml-2 text-xs">Auto-Detected</Badge></FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-country" placeholder={detectedCountry || "Your country"} />
+                      </FormControl>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Based on your IP location. You can change this if needed.</p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <h2 className="text-2xl font-semibold mt-8 mb-4">Payment Method</h2>
 
+                {/* Location & Currency Detection Info */}
+                <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <p className="text-sm text-gray-700 dark:text-gray-300">
+                        Location detected: <span className="font-semibold text-black dark:text-white">{detectedCountry || 'Detecting...'}</span>
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                        Currency automatically selected based on your location. You can change it below.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="mb-6">
-                  <label className="text-sm font-medium mb-2 block">Currency</label>
+                  <label className="text-sm font-medium mb-2 block">
+                    Currency 
+                    <Badge variant="outline" className="ml-2 text-xs">Auto-Detected</Badge>
+                  </label>
                   <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
                     <SelectTrigger data-testid="select-currency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="USD">USD ($)</SelectItem>
-                      <SelectItem value="NGN">NGN (₦)</SelectItem>
-                      <SelectItem value="EUR">EUR (€)</SelectItem>
-                      <SelectItem value="GBP">GBP (£)</SelectItem>
+                      <SelectItem value="USD">USD ($) - United States, Canada, and others</SelectItem>
+                      <SelectItem value="NGN">NGN (₦) - Nigeria</SelectItem>
+                      <SelectItem value="EUR">EUR (€) - Europe</SelectItem>
+                      <SelectItem value="GBP">GBP (£) - United Kingdom</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
