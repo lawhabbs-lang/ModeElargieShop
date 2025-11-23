@@ -33,22 +33,19 @@ export default function CollectionsPage() {
   if (id) {
     const collection = collections.find(c => c.id === id);
     const collectionProducts = getProductsByCollection(categorizedProducts, id);
-    const isAdidas = collection?.id === 'adidas-collection';
-    const headerBg = isAdidas ? 'bg-black' : 'bg-primary';
-    const headerText = isAdidas ? 'text-white' : 'text-primary-foreground';
 
     return (
       <div className="min-h-screen bg-background">
         {/* Collection Header */}
-        <div className={`${headerBg} ${headerText} py-16 md:py-24`}>
+        <div className="bg-primary text-primary-foreground py-16 md:py-24">
           <div className="container mx-auto px-4">
             <div className="flex items-center gap-4 mb-4">
-              {isAdidas && <SiAdidas className="text-5xl" />}
+              {collection?.id === 'adidas-collection' && <SiAdidas className="text-5xl" />}
               <h1 className="font-serif text-4xl md:text-5xl font-bold" data-testid="heading-collection-name">
                 {collection?.name}
               </h1>
             </div>
-            <p className={`text-lg md:text-xl ${isAdidas ? 'opacity-70' : 'opacity-90'} max-w-2xl`}>
+            <p className="text-lg md:text-xl opacity-90 max-w-2xl">
               {collection?.description}
             </p>
           </div>
@@ -102,9 +99,6 @@ export default function CollectionsPage() {
           {collections.map(collection => {
             const collectionProducts = getProductsByCollection(categorizedProducts, collection.id);
             const firstProduct = collectionProducts[0];
-            const isAdidas = collection.id === 'adidas-collection';
-            const cardBg = isAdidas ? 'bg-black' : 'bg-muted';
-            const overlayBg = isAdidas ? 'from-black/80 via-black/40' : 'from-black/60 via-black/20';
 
             return (
               <button
@@ -113,7 +107,7 @@ export default function CollectionsPage() {
                 className="group text-left hover-elevate transition-all"
                 data-testid={`card-collection-${collection.id}`}
               >
-                <div className={`relative aspect-[4/5] ${cardBg} rounded-lg overflow-hidden mb-4`}>
+                <div className="relative aspect-[4/5] bg-muted rounded-lg overflow-hidden mb-4">
                   {firstProduct?.images[0] ? (
                     <img
                       src={firstProduct.images[0]}
@@ -123,14 +117,14 @@ export default function CollectionsPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      {isAdidas && <SiAdidas className="text-6xl" />}
-                      {!isAdidas && 'No image'}
+                      {collection.id === 'adidas-collection' && <SiAdidas className="text-6xl" />}
+                      {collection.id !== 'adidas-collection' && 'No image'}
                     </div>
                   )}
-                  <div className={`absolute inset-0 bg-gradient-to-t ${overlayBg} to-transparent`} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                     <div className="flex items-center gap-2 mb-2">
-                      {isAdidas && <SiAdidas className="text-2xl" />}
+                      {collection.id === 'adidas-collection' && <SiAdidas className="text-2xl" />}
                       <h3 className="text-2xl font-bold">{collection.name}</h3>
                     </div>
                     <p className="text-sm opacity-90">{collectionProducts.length} items</p>

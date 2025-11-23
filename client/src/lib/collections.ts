@@ -12,9 +12,6 @@ export const collections: CollectionWithBranding[] = [
     id: 'adidas-collection',
     name: 'Adidas',
     description: 'Performance meets style with iconic Adidas gear',
-    color: '#000000', // Black
-    bgColor: 'bg-black',
-    textColor: 'text-white',
   },
   {
     id: 'high-fashion-jerseys',

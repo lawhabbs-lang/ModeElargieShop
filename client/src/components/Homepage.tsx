@@ -44,29 +44,24 @@ export default function Homepage() {
 
               if (featuredProducts.length === 0) return null;
 
-              // Special styling for Adidas collection
-              const isAdidas = collection.id === 'adidas-collection';
-              const bgClass = isAdidas ? 'bg-black' : 'bg-gradient-to-r from-primary/10 to-accent/10';
-              const textClass = isAdidas ? 'text-white' : '';
-
               return (
                 <div key={collection.id} data-testid={`section-collection-${collection.id}`}>
-                  {/* Collection Header with special Adidas styling */}
-                  <div className={`${bgClass} ${textClass} -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-8 rounded-lg`}>
+                  {/* Collection Header */}
+                  <div className="bg-gradient-to-r from-primary/10 to-accent/10 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-8 rounded-lg">
                     <div className="flex items-center justify-between mb-8">
                       <div>
                         <div className="flex items-center gap-3 mb-2">
-                          {isAdidas && <SiAdidas className="text-4xl" />}
-                          <h3 className={`text-2xl md:text-3xl font-bold ${textClass}`}>
+                          {collection.id === 'adidas-collection' && <SiAdidas className="text-4xl" />}
+                          <h3 className="text-2xl md:text-3xl font-bold">
                             {collection.name}
                           </h3>
                         </div>
-                        <p className={isAdidas ? 'text-white/80' : 'text-muted-foreground'}>
+                        <p className="text-muted-foreground">
                           {collection.description}
                         </p>
                       </div>
                       <Link href={`/collections/${collection.id}`}>
-                        <button className={`group flex items-center gap-2 ${isAdidas ? 'text-white hover:text-white/80' : 'text-primary'} transition-all hover:gap-3`} data-testid={`link-collection-${collection.id}`}>
+                        <button className="group flex items-center gap-2 text-primary transition-all hover:gap-3" data-testid={`link-collection-${collection.id}`}>
                           <span className="font-medium">View All</span>
                           <ChevronRight className="w-5 h-5" />
                         </button>
