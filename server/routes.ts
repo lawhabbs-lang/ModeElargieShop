@@ -214,8 +214,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
         const productImages = [
-          ...(syncProduct.files?.map((f: any) => f.url) || []),
-          ...(firstVariant.files?.map((f: any) => f.url) || []),
+          ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url || f.url).filter(Boolean) || []),
+          ...(firstVariant.files?.map((f: any) => f.preview_url || f.thumbnail_url || f.url).filter(Boolean) || []),
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
         ].filter(Boolean);
 
