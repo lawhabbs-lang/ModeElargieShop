@@ -275,6 +275,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            // Add variant-specific image - v.product.image is the actual designed photo for this variant
+            const variantImages = v.product?.image ? [v.product.image] : undefined;
+
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -285,6 +288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: variantImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
