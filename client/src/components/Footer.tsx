@@ -1,6 +1,5 @@
 import { Mail } from 'lucide-react';
 import { useState } from 'react';
-import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CreditCard, Zap } from 'lucide-react';
@@ -10,7 +9,6 @@ export default function Footer() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [, navigate] = useLocation();
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,34 +95,31 @@ export default function Footer() {
             
             <ul className="space-y-3 flex-1">
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/products')}
+                <a
+                  href="/products"
                   className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-search"
                 >
                   Search Products
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/terms')}
+                <a
+                  href="/terms"
                   className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-terms"
                 >
                   Terms of Service
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/shipping-policy')}
+                <a
+                  href="/shipping-policy"
                   className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-shipping"
                 >
                   Shipping & Returns
-                </button>
+                </a>
               </li>
             </ul>
 
