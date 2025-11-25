@@ -98,8 +98,9 @@ export default function Footer() {
             <ul className="space-y-3 flex-1">
               <li>
                 <button
+                  type="button"
                   onClick={() => navigate('/products')}
-                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal"
+                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-search"
                 >
                   Search Products
@@ -107,8 +108,9 @@ export default function Footer() {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => navigate('/terms')}
-                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal"
+                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-terms"
                 >
                   Terms of Service
@@ -116,8 +118,9 @@ export default function Footer() {
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => navigate('/shipping-policy')}
-                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal"
+                  className="text-gray-300 hover:text-white transition-colors text-sm font-light hover:font-normal cursor-pointer"
                   data-testid="link-footer-shipping"
                 >
                   Shipping & Returns
