@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import Homepage from "@/components/Homepage";
 import ProductsPage from "@/pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
@@ -14,19 +15,22 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <>
+    <div className="flex flex-col min-h-screen">
       <Navbar />
-      <Switch>
-        <Route path="/" component={Homepage} />
-        <Route path="/products" component={ProductsPage} />
-        <Route path="/product/:id" component={ProductDetailPage} />
-        <Route path="/collections" component={CollectionsPage} />
-        <Route path="/collections/:id" component={CollectionsPage} />
-        <Route path="/cart" component={CartPage} />
-        <Route path="/checkout" component={CheckoutPage} />
-        <Route component={NotFound} />
-      </Switch>
-    </>
+      <main className="flex-1">
+        <Switch>
+          <Route path="/" component={Homepage} />
+          <Route path="/products" component={ProductsPage} />
+          <Route path="/product/:id" component={ProductDetailPage} />
+          <Route path="/collections" component={CollectionsPage} />
+          <Route path="/collections/:id" component={CollectionsPage} />
+          <Route path="/cart" component={CartPage} />
+          <Route path="/checkout" component={CheckoutPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+      <Footer />
+    </div>
   );
 }
 
