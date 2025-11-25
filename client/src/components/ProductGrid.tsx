@@ -4,7 +4,11 @@ import ProductCard from "./ProductCard";
 import { Loader2 } from "lucide-react";
 import { categorizeProduct } from "@/lib/collections";
 
-export default function ProductGrid() {
+interface ProductGridProps {
+  searchQuery?: string;
+}
+
+export default function ProductGrid({ searchQuery = "" }: ProductGridProps) {
   const { data: products, isLoading, error } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
@@ -39,9 +43,27 @@ export default function ProductGrid() {
   // Categorize products before displaying
   const categorizedProducts = products.map(categorizeProduct);
 
+  // Filter products based on search query
+  const filteredProducts = searchQuery.trim()
+    ? categorizedProducts.filter((product) =>
+        product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.collection?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : categorizedProducts;
+
+  if (filteredProducts.length === 0 && searchQuery.trim()) {
+    return (
+      <div className="text-center py-20" data-testid="no-search-results">
+        <p className="text-muted-foreground text-lg mb-2">No products found for "{searchQuery}"</p>
+        <p className="text-muted-foreground text-sm">Try searching with different keywords or browse all products.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-      {categorizedProducts.map((product) => (
+      {filteredProducts.map((product) => (
         <ProductCard key={`${product.provider}-${product.id}`} product={product} />
       ))}
     </div>
