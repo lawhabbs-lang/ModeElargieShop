@@ -225,15 +225,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: syncProduct.name || 'Untitled Product',
           description: cleanDescription(syncProduct.description || ''),
           images: productImages,
-          variants: syncVariants.map((v: any) => {
+          variants: syncVariants.map((v: any, idx: number) => {
             // Extract size and color from variant options
             let size: string | undefined;
             let color: string | undefined;
-            
-            // Debug logging for variant structure - check ALL fields
-            if (syncProduct.id === '403676239') {
-              console.log(`[DEBUG PRINTFUL] Variant ${v.id}:`, JSON.stringify(v, null, 2).substring(0, 500));
-            }
             
             // First, try to extract from variant_options array
             if (v.variant_options && Array.isArray(v.variant_options)) {
@@ -282,31 +277,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            // Extract variant-specific images - try multiple possible locations in the API response
-            let variantImages: string[] = [];
+            // Extract variant-specific images from product object
+            let variantImages: string[] | undefined = undefined;
             
-            // Try v.files first (Printful variant files)
-            if (v.files && Array.isArray(v.files)) {
-              variantImages = v.files.map((f: any) => f.url).filter(Boolean);
-            }
-            
-            // Try product files with variant filtering if available
-            if (variantImages.length === 0 && syncProduct.files && Array.isArray(syncProduct.files)) {
-              // If variant has a color, try to match with product files
-              if (color) {
-                variantImages = syncProduct.files
-                  .filter((f: any) => {
-                    const fileName = (f.filename || '').toLowerCase();
-                    const colorLower = color.toLowerCase();
-                    return fileName.includes(colorLower) || fileName.includes(colorLower.replace(' ', ''));
-                  })
-                  .map((f: any) => f.url);
-              }
-            }
-            
-            // Fallback: use product images
-            if (variantImages.length === 0) {
-              variantImages = undefined as any;
+            // v.product.image contains the variant-specific product photo
+            if (v.product?.image) {
+              variantImages = [v.product.image];
             }
 
             return {
