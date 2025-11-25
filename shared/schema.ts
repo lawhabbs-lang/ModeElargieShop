@@ -33,6 +33,7 @@ export const variantSchema = z.object({
   colorHex: z.string().optional(),
   colorOptionType: z.string().optional(), // e.g., "Drawstring", "Button", "Clothes", "Text"
   inStock: z.boolean().default(true),
+  images: z.array(z.string()).optional(), // Variant-specific images (color-synced)
 });
 
 export type Variant = z.infer<typeof variantSchema>;

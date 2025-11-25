@@ -273,6 +273,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            // Extract variant-specific images if available
+            const variantImages = v.files?.map((f: any) => f.url).filter(Boolean) || [];
+
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -283,6 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: variantImages.length > 0 ? variantImages : undefined,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),

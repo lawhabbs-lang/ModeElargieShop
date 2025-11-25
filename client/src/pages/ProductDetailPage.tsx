@@ -63,8 +63,10 @@ export default function ProductDetailPage() {
     return sizeMatches && colorMatches;
   });
 
-  // Always use product images (they don't vary by color in POD APIs)
-  const displayImages = product?.images || [];
+  // Use variant-specific images if available, otherwise product images
+  const displayImages = selectedVariant?.images && selectedVariant.images.length > 0 
+    ? selectedVariant.images 
+    : product?.images || [];
 
   // Get available sizes for selected color
   const availableSizesForColor = selectedColor && sizes.length > 0
