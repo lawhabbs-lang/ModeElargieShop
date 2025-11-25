@@ -213,9 +213,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncProduct = item.result.sync_product || {};
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
+        // Use the actual product image (mockup with design), not the print file previews
         const productImages = [
-          ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
-          ...(firstVariant.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
+          ...(firstVariant.product?.image ? [firstVariant.product.image] : []),
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
         ].filter(Boolean);
 
