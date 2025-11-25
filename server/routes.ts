@@ -213,21 +213,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncProduct = item.result.sync_product || {};
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
-        // Use the main product mockup image from files (thumbnail_url has the actual design mockup)
-        let productImages: string[] = [];
-        
-        // Get the main mockup from the first file's thumbnail
-        if (firstVariant.files && firstVariant.files.length > 0) {
-          const mainFile = firstVariant.files[0];
-          if (mainFile.thumbnail_url) {
-            productImages.push(mainFile.thumbnail_url);
-          }
-        }
-        
-        // Fallback to sync product thumbnail
-        if (productImages.length === 0 && syncProduct.thumbnail_url) {
-          productImages.push(syncProduct.thumbnail_url);
-        }
+        const productImages = [
+          ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
+          ...(firstVariant.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
+          ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
+        ].filter(Boolean);
 
         return {
           id: syncProduct.id.toString(),
@@ -287,6 +277,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            // Extract variant-specific images
+            let variantImages: string[] | undefined = undefined;
+            
+            // v.product.image contains the variant-specific product photo (the actual designed image)
+            if (v.product?.image) {
+              variantImages = [v.product.image];
+            }
+
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -297,6 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: variantImages && variantImages.length > 0 ? variantImages : undefined,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
