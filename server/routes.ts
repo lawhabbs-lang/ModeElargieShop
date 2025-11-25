@@ -277,13 +277,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            // Extract variant-specific images from product object
-            let variantImages: string[] | undefined = undefined;
-            
-            // v.product.image contains the variant-specific product photo
-            if (v.product?.image) {
-              variantImages = [v.product.image];
-            }
+            // For Printful, don't use variant-specific images
+            // Use product-level images which have the actual designs
+            // Variant images are just generic product templates
 
             return {
               id: v.id.toString(),
@@ -295,7 +291,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: variantImages && variantImages.length > 0 ? variantImages : undefined,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
