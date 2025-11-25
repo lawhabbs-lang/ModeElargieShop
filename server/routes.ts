@@ -211,10 +211,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncProduct = item.result.sync_product || {};
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
+        
+        // NOTE: Printful Store API doesn't provide working variant-specific images
+        // v.product.image URLs exist but return blank/404s. Using product-level images instead.
+        // Use thumbnail_url as primary (most reliable), fallback to any available files
         const productImages = [
-          ...(syncProduct.files?.map((f: any) => f.url) || []),
-          ...(firstVariant.files?.map((f: any) => f.url) || []),
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
+          ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
         ].filter(Boolean);
 
         return {
@@ -275,9 +278,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            // Add variant-specific image - v.product.image is the actual designed photo for this variant
-            const variantImages = v.product?.image ? [v.product.image] : undefined;
-
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -288,7 +288,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: variantImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
