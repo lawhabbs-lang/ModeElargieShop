@@ -11,6 +11,8 @@ import ProductDetailPage from "./pages/ProductDetailPage";
 import CollectionsPage from "./pages/CollectionsPage";
 import CartPage from "@/pages/CartPage";
 import CheckoutPage from "@/pages/CheckoutPage";
+import TermsOfServicePage from "@/pages/TermsOfServicePage";
+import ShippingPolicyPage from "@/pages/ShippingPolicyPage";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +28,8 @@ function Router() {
           <Route path="/collections/:id" component={CollectionsPage} />
           <Route path="/cart" component={CartPage} />
           <Route path="/checkout" component={CheckoutPage} />
+          <Route path="/terms" component={TermsOfServicePage} />
+          <Route path="/shipping-policy" component={ShippingPolicyPage} />
           <Route component={NotFound} />
         </Switch>
       </main>
