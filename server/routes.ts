@@ -221,35 +221,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
             let size: string | undefined;
             let color: string | undefined;
             
+            // Debug logging for variant structure
+            if (syncProduct.id === '403676239') {
+              console.log(`[DEBUG] Variant ${v.id} name: ${v.name}`, 'variant_options:', JSON.stringify(v.variant_options));
+            }
+            
+            // First, try to extract from variant_options array
             if (v.variant_options && Array.isArray(v.variant_options)) {
-              // Look for size option
-              const sizeOption = v.variant_options.find((opt: any) => {
-                const name = opt.option_name?.toLowerCase() || '';
-                return name === 'size' || name === 'product' || name === 'product type';
-              });
-              
-              // Look for color option
-              const colorOption = v.variant_options.find((opt: any) => {
-                const name = opt.option_name?.toLowerCase() || '';
-                return name === 'color' || name === 'colours';
-              });
-              
-              if (sizeOption) size = sizeOption.option_value;
-              if (colorOption) color = colorOption.option_value;
+              for (const opt of v.variant_options) {
+                const optionName = (opt.option_name || '').toLowerCase();
+                const optionValue = opt.option_value || '';
+                
+                // Match size patterns
+                if (!size && (optionName === 'size' || optionName === 'product' || optionName === 'product type' || optionName === 'dimensions')) {
+                  size = optionValue;
+                }
+                
+                // Match color patterns - more comprehensive matching
+                if (!color && (optionName === 'color' || optionName === 'colours' || optionName === 'color name' || optionName === 'color choice')) {
+                  color = optionValue;
+                }
+              }
             }
 
-            // Fallback: extract from name if not found
-            if (!size || !color) {
+            // If we still don't have color, extract from variant name using comprehensive color list
+            if (!color) {
+              const variantName = (v.name || '').toLowerCase();
+              // Expanded color list with many common color names
+              const colorPatterns = [
+                'black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey',
+                'brown', 'navy', 'khaki', 'olive', 'tan', 'beige', 'cream', 'orange', 'coral', 'gold',
+                'silver', 'bronze', 'maroon', 'teal', 'turquoise', 'mint', 'sage', 'lavender', 'ivory',
+                'charcoal', 'slate', 'burgundy', 'emerald', 'forest', 'seafoam', 'peach', 'salmon',
+                'rose', 'lilac', 'indigo', 'violet', 'magenta', 'hot pink', 'dark red', 'light blue',
+                'light gray', 'light grey', 'dark blue', 'dark green', 'off white', 'natural', 'stone',
+                'rust', 'copper', 'rose gold', 'champagne', 'blush', 'taupe', 'ash', 'graphite'
+              ];
+              
+              for (const colorName of colorPatterns) {
+                if (variantName.includes(colorName)) {
+                  color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                  break;
+                }
+              }
+            }
+
+            // If still no size, try extracting from name
+            if (!size) {
               const name = (v.name || '').toLowerCase();
-              if (!size) {
-                const sizeMatch = name.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
-                if (sizeMatch) size = sizeMatch[1].toUpperCase();
-              }
-              if (!color) {
-                const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
-                const colorMatch = colors.find(c => name.includes(c));
-                if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
-              }
+              const sizeMatch = name.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|4xl|5xl|\d+)\b/i);
+              if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
             return {
