@@ -160,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fetch Printful products using Catalog API v2
+  // Fetch Printful products
   app.get("/api/printful-products", async (_req, res) => {
     try {
       const apiKey = process.env.PRINTFUL_API_KEY;
@@ -168,8 +168,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Printful API key not configured" });
       }
 
-      // Use Catalog API v2 for proper variant images
-      const response = await fetch('https://api.printful.com/v2/catalog-products', {
+      const response = await fetch('https://api.printful.com/store/products', {
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
@@ -177,71 +176,148 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (!response.ok) {
-        throw new Error(`Printful Catalog API error: ${response.statusText}`);
+        throw new Error(`Printful API error: ${response.statusText}`);
       }
 
       const data = await response.json();
-      const catalogProducts = data.data || [];
 
-      if (!catalogProducts || catalogProducts.length === 0) {
+      if (!data.result || data.result.length === 0) {
         return res.json([]);
       }
 
-      // Fetch variants for each product (parallel)
-      const variantsPromises = catalogProducts.map(async (product: any) => {
-        const varResponse = await fetch(`https://api.printful.com/v2/catalog-products/${product.id}/catalog-variants`, {
+      // Fetch full details for each summary (parallel, fast)
+      const fullPromises = data.result.map(async (summary: any) => {
+        const fullResponse = await fetch(`https://api.printful.com/store/products/${summary.id}`, {
           headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
         });
-        if (!varResponse.ok) return null;
-        const varData = await varResponse.json();
-        return { product, variants: varData.data || [] };
+        if (!fullResponse.ok) {
+          console.error('Full fetch failed for ID:', summary.id);
+          return null;
+        }
+        const fullJson = await fullResponse.json();
+        if (fullJson.code !== 200 || !fullJson.result) {
+          return null;
+        }
+        return fullJson;
       });
 
-      const variantsData = await Promise.all(variantsPromises);
-      const validProducts = variantsData.filter((item: any) => item !== null && item.variants.length > 0);
+      const fullData = await Promise.all(fullPromises);
+      const validFull = fullData.filter((item: any) => item !== null);
 
-      const products: Product[] = validProducts.map((item: any) => {
-        const product = item.product;
-        const variants = item.variants;
+      const products: Product[] = validFull.map((item: any) => {
+        const syncProduct = item.result.sync_product || {};
+        const syncVariants = item.result.sync_variants || [];
+        const firstVariant = syncVariants[0] || {};
+        const productImages = [
+          ...(syncProduct.files?.map((f: any) => f.url) || []),
+          ...(firstVariant.files?.map((f: any) => f.url) || []),
+          ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
+        ].filter(Boolean);
 
         return {
-          id: product.id.toString(),
+          id: syncProduct.id.toString(),
           provider: 'printful' as const,
-          title: product.title || 'Untitled Product',
-          description: cleanDescription(product.description || ''),
-          images: product.images?.map((img: any) => img.url).filter(Boolean) || [],
-          variants: variants.map((v: any) => {
-            let colorOptionType: string | undefined = undefined;
-            if (v.color && product.title) {
-              colorOptionType = extractColorOptionType(product.title);
+          title: syncProduct.name || 'Untitled Product',
+          description: cleanDescription(syncProduct.description || ''),
+          images: productImages,
+          variants: syncVariants.map((v: any) => {
+            // Extract size and color from variant options
+            let size: string | undefined;
+            let color: string | undefined;
+            
+            // First, try to extract from variant_options array
+            if (v.variant_options && Array.isArray(v.variant_options)) {
+              for (const opt of v.variant_options) {
+                const optionName = (opt.option_name || '').toLowerCase();
+                const optionValue = opt.option_value || '';
+                
+                // Match size patterns
+                if (!size && (optionName === 'size' || optionName === 'product' || optionName === 'product type' || optionName === 'dimensions')) {
+                  size = optionValue;
+                }
+                
+                // Match color patterns - more comprehensive matching
+                if (!color && (optionName === 'color' || optionName === 'colours' || optionName === 'color name' || optionName === 'color choice')) {
+                  color = optionValue;
+                }
+              }
+            }
+
+            // If we still don't have color, extract from variant name using comprehensive color list
+            if (!color) {
+              const variantName = (v.name || '').toLowerCase();
+              // Expanded color list with many common color names
+              const colorPatterns = [
+                'black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey',
+                'brown', 'navy', 'khaki', 'olive', 'tan', 'beige', 'cream', 'orange', 'coral', 'gold',
+                'silver', 'bronze', 'maroon', 'teal', 'turquoise', 'mint', 'sage', 'lavender', 'ivory',
+                'charcoal', 'slate', 'burgundy', 'emerald', 'forest', 'seafoam', 'peach', 'salmon',
+                'rose', 'lilac', 'indigo', 'violet', 'magenta', 'hot pink', 'dark red', 'light blue',
+                'light gray', 'light grey', 'dark blue', 'dark green', 'off white', 'natural', 'stone',
+                'rust', 'copper', 'rose gold', 'champagne', 'blush', 'taupe', 'ash', 'graphite'
+              ];
+              
+              for (const colorName of colorPatterns) {
+                if (variantName.includes(colorName)) {
+                  color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                  break;
+                }
+              }
+            }
+
+            // If still no size, try extracting from name
+            if (!size) {
+              const name = (v.name || '').toLowerCase();
+              const sizeMatch = name.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|4xl|5xl|\d+)\b/i);
+              if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
-              price: parseFloat(v.price || '0'),
-              compareAtPrice: parseFloat(v.price || '0') * 4,
+              price: parseFloat(v.retail_price || '0'),
+              compareAtPrice: parseFloat(v.retail_price || '0') * 4,
               currency: 'USD',
-              size: v.size || undefined,
-              color: v.color || undefined,
-              colorOptionType: colorOptionType,
+              size: size,
+              color: color,
+              colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: v.image ? [v.image] : undefined, // Variant-specific image from Catalog API
             };
           }),
-          price: parseFloat(variants[0]?.price || '0'),
-          compareAtPrice: parseFloat(variants[0]?.price || '0') * 4,
+          price: parseFloat(firstVariant.retail_price || '0'),
+          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4,
           currency: 'USD',
           isFeatured: false,
         };
       });
 
-      res.json(products);
+      // Fallback for failed fetches (use summary)
+      const failedSummaries = data.result.filter((summary: any) => !validFull.some((f: any) => f.result.sync_product?.id === summary.id));
+      const fallbackProducts = failedSummaries.map((summary: any) => ({
+        id: summary.id.toString(),
+        provider: 'printful' as const,
+        title: summary.name || 'Untitled Product',
+        description: '',
+        images: [summary.thumbnail_url].filter(Boolean),
+        variants: [{
+          id: summary.id.toString(),
+          title: 'Default',
+          price: 0,
+          compareAtPrice: 0 * 4,
+          currency: 'USD',
+        }],
+        price: 0,
+        compareAtPrice: 0 * 4,
+        currency: 'USD',
+        isFeatured: false,
+      }));
+
+      res.json([...products, ...fallbackProducts]);
     } catch (error: any) {
-      console.error('Printful Catalog API error:', error);
+      console.error('Printful API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printful products' });
     }
   });
