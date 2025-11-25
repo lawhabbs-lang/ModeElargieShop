@@ -57,7 +57,7 @@ export default function Hero() {
           className="text-lg md:text-2xl text-white/70 max-w-3xl mx-auto mb-8 md:mb-16 font-light tracking-wide"
           data-testid="text-hero-tagline"
         >
-          Luxury fashion that celebrates bold individuality. Discover curated collections designed for those who refuse to follow.
+          Luxury fashion for eccentric individuals. Discover curated collections that celebrate bold, unapologetic style and self-expression.
         </p>
 
         {/* CTA Buttons - Premium Styling */}
