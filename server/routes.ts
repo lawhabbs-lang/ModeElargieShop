@@ -128,6 +128,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
 
+            // Extract variant images if available
+            let variantImages: string[] | undefined = undefined;
+            if (v.image?.src) {
+              variantImages = [v.image.src];
+            } else if (v.images && Array.isArray(v.images)) {
+              variantImages = v.images.map((img: any) => img.src).filter(Boolean);
+            }
+
             return {
               id: v.id.toString(),
               title: v.title || 'Default',
@@ -139,6 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               colorHex: v.options?.color_hex || undefined,
               colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
               inStock: true,
+              images: variantImages,
             };
           }) || [],
         };
@@ -221,9 +230,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             let size: string | undefined;
             let color: string | undefined;
             
-            // Debug logging for variant structure
+            // Debug logging for variant structure - check ALL fields
             if (syncProduct.id === '403676239') {
-              console.log(`[DEBUG] Variant ${v.id} name: ${v.name}`, 'variant_options:', JSON.stringify(v.variant_options));
+              console.log(`[DEBUG PRINTFUL] Variant ${v.id}:`, JSON.stringify(v, null, 2).substring(0, 500));
             }
             
             // First, try to extract from variant_options array
@@ -273,8 +282,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            // Extract variant-specific images if available
-            const variantImages = v.files?.map((f: any) => f.url).filter(Boolean) || [];
+            // Extract variant-specific images - try multiple possible locations in the API response
+            let variantImages: string[] = [];
+            
+            // Try v.files first (Printful variant files)
+            if (v.files && Array.isArray(v.files)) {
+              variantImages = v.files.map((f: any) => f.url).filter(Boolean);
+            }
+            
+            // Try product files with variant filtering if available
+            if (variantImages.length === 0 && syncProduct.files && Array.isArray(syncProduct.files)) {
+              // If variant has a color, try to match with product files
+              if (color) {
+                variantImages = syncProduct.files
+                  .filter((f: any) => {
+                    const fileName = (f.filename || '').toLowerCase();
+                    const colorLower = color.toLowerCase();
+                    return fileName.includes(colorLower) || fileName.includes(colorLower.replace(' ', ''));
+                  })
+                  .map((f: any) => f.url);
+              }
+            }
+            
+            // Fallback: use product images
+            if (variantImages.length === 0) {
+              variantImages = undefined as any;
+            }
 
             return {
               id: v.id.toString(),
@@ -286,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: variantImages.length > 0 ? variantImages : undefined,
+              images: variantImages && variantImages.length > 0 ? variantImages : undefined,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
@@ -381,6 +414,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
             colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
+            images: imageSources.length > 0 ? imageSources : undefined,
           }],
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main
