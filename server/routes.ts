@@ -290,7 +290,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // If still no size, try extracting from name
             if (!size) {
               const name = (v.name || '').toLowerCase();
-              const sizeMatch = name.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|4xl|5xl|\d+)\b/i);
+              // Only match letter-based sizes (xs, s, m, l, xl, xxl, etc) or multi-digit shoe sizes (e.g. 10, 11, 12)
+              // Avoid matching single digits from product names like "HOODIE 3"
+              const sizeMatch = name.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
