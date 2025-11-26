@@ -224,9 +224,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
         ].filter(Boolean);
         
-        // Combine base images with mapped images (custom mockups first, then original)
+        // Combine base images with mapped images (original first, then custom mockups)
         const productImages = mappedImages 
-          ? [...mappedImages, ...baseImages]
+          ? [...baseImages, ...mappedImages]
           : baseImages;
 
         return {
