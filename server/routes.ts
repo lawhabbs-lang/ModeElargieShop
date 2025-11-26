@@ -100,13 +100,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await response.json();
 
       const products: Product[] = data.data?.map((item: any) => {
-        const productImages = item.images?.map((img: any) => img.src) || [];
+        // Extract product images - handle both image objects and direct URLs
+        const productImages = (item.images || []).map((img: any) => {
+          if (typeof img === 'string') return img;
+          if (img.src) return img.src;
+          if (img.url) return img.url;
+          return null;
+        }).filter(Boolean) || [];
+
         return {
           id: item.id.toString(),
           provider: 'printify' as const,
           title: item.title || 'Untitled Product',
           description: cleanDescription(item.description || ''),
-          images: productImages,
+          images: productImages.length > 0 ? productImages : [],
 
           variants: item.variants?.map((v: any) => {
             // Extract size and color from options object or title
@@ -118,7 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const title = (v.title || '').toLowerCase();
               // Common size patterns
               if (!size) {
-                const sizeMatch = title.match(/\b(xs|s|m|l|xl|xxl|1xl|2xl|3xl|\d+)\b/i);
+                const sizeMatch = title.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
                 if (sizeMatch) size = sizeMatch[1].toUpperCase();
               }
               // Common color patterns
@@ -129,12 +136,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
 
-            // Extract variant images if available
+            // Extract variant images if available - comprehensive image extraction
             let variantImages: string[] | undefined = undefined;
             if (v.image?.src) {
               variantImages = [v.image.src];
+            } else if (v.image?.url) {
+              variantImages = [v.image.url];
+            } else if (typeof v.image === 'string') {
+              variantImages = [v.image];
             } else if (v.images && Array.isArray(v.images)) {
-              variantImages = v.images.map((img: any) => img.src).filter(Boolean);
+              variantImages = v.images.map((img: any) => {
+                if (typeof img === 'string') return img;
+                if (img.src) return img.src;
+                if (img.url) return img.url;
+                return null;
+              }).filter(Boolean);
             }
 
             return {
@@ -148,7 +164,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               colorHex: v.options?.color_hex || undefined,
               colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
               inStock: true,
-              images: variantImages,
+              images: variantImages && variantImages.length > 0 ? variantImages : productImages,
             };
           }) || [],
         };
