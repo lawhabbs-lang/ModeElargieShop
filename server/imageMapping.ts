@@ -6,6 +6,12 @@ export const productImageMapping: Record<string, string[]> = {
     '/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
     '/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
   ],
+  // WF Football Jersey - using uploaded mockup images
+  'WF Football Jersey': [
+    '/wf-white-front.png',
+    '/wf-white-back.png',
+    '/wf-white-both.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
