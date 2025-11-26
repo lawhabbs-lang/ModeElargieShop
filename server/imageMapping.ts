@@ -3,16 +3,16 @@
 export const productImageMapping: Record<string, string[]> = {
   // ME-R1 Football Jersey - using uploaded mockup images
   'ME-R1 Football Jersey': [
-    '/attached_assets/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
-    '/attached_assets/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
+    '/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
+    '/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
   ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
 export const productIdImageMapping: Record<string, string[]> = {
   '403676239': [
-    '/attached_assets/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
-    '/attached_assets/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
+    '/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
+    '/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
   ],
 };
 
