@@ -17,10 +17,10 @@ export const productImageMapping: Record<string, string[]> = {
     '/me-hfj-front.png',
     '/me-hfj-back.png',
   ],
-  // J1s-basketball jersey - man with hand in waist as main image
+  // J1s-basketball jersey - hands on hips as main image
   'J1s-basketball jersey': [
+    '/j1s-first.png',
     '/j1s-main-waist.png',
-    '/j1s-front-hips.png',
     '/j1s-woman-waist.png',
     '/j1s-back.png',
   ],
