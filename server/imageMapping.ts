@@ -8,7 +8,23 @@ export const productImageMapping: Record<string, string[]> = {
   ],
 };
 
-// Get mapped images for a product
-export function getMappedImages(productTitle: string): string[] | null {
-  return productImageMapping[productTitle] || null;
+// Product ID to images mapping (fallback when title doesn't match)
+export const productIdImageMapping: Record<string, string[]> = {
+  '403676239': [
+    '/attached_assets/all-over-print-boxy-football-jersey-white-front-691f7aca0b347_1764181306453.png',
+    '/attached_assets/all-over-print-boxy-football-jersey-white-back-691f7aca0b963_1764181306451.png',
+  ],
+};
+
+// Get mapped images for a product by title or ID
+export function getMappedImages(productTitle: string, productId?: string): string[] | null {
+  // Try title match first
+  if (productTitle && productImageMapping[productTitle]) {
+    return productImageMapping[productTitle];
+  }
+  // Fallback to ID match
+  if (productId && productIdImageMapping[productId]) {
+    return productIdImageMapping[productId];
+  }
+  return null;
 }
