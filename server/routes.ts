@@ -259,7 +259,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // If we still don't have color, extract from variant name using comprehensive color list
-            if (!color) {
+            // Only extract if there are multiple variants (indicating color options)
+            if (!color && syncVariants.length > 1) {
               const variantName = (v.name || '').toLowerCase();
               // Expanded color list with many common color names
               const colorPatterns = [
@@ -273,7 +274,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ];
               
               for (const colorName of colorPatterns) {
-                if (variantName.includes(colorName)) {
+                // Use word boundary matching to avoid false positives (e.g., 'ash' in 'Fashion')
+                const colorRegex = new RegExp(`\\b${colorName.replace(/\s+/g, '\\s+')}\\b`, 'i');
+                if (colorRegex.test(variantName)) {
                   color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
                   break;
                 }
