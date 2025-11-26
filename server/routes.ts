@@ -213,16 +213,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
         
-        // Check for manually mapped images first (by title or product ID)
+        // Check for manually mapped images (by title or product ID)
         const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
         
         // NOTE: Printful Store API doesn't provide working variant-specific images
         // v.product.image URLs exist but return blank/404s. Using product-level images instead.
         // Use thumbnail_url as primary (most reliable), fallback to any available files
-        const productImages = mappedImages || [
+        const baseImages = [
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
           ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
         ].filter(Boolean);
+        
+        // Combine base images with mapped images (original first, then custom mockups)
+        const productImages = mappedImages 
+          ? [...baseImages, ...mappedImages]
+          : baseImages;
 
         return {
           id: syncProduct.id.toString(),
