@@ -12,6 +12,11 @@ export const productImageMapping: Record<string, string[]> = {
     '/wf-white-back.png',
     '/wf-white-both.png',
   ],
+  // -ME- High Fashion Jersey - using uploaded mockup images
+  '-ME- High Fashion Jersey': [
+    '/me-hfj-front.png',
+    '/me-hfj-back.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
