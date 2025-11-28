@@ -12,6 +12,11 @@ run = ["npm", "run", "start"]
 
 [[ports]]
 localPort = 5000
+externalPort = 5000
+
+[[ports]]
+localPort = 37137
+externalPort = 80
 
 [[ports]]
 localPort = 42883

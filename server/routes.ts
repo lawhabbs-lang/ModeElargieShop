@@ -192,18 +192,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Printful API key not configured" });
       }
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-
       const response = await fetch('https://api.printful.com/store/products', {
-        signal: controller.signal,
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
       });
-
-      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`Printful API error: ${response.statusText}`);
@@ -217,30 +211,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Fetch full details for each summary (parallel, fast)
       const fullPromises = data.result.map(async (summary: any) => {
-        const controller2 = new AbortController();
-        const timeoutId2 = setTimeout(() => controller2.abort(), 8000);
-        try {
-          const fullResponse = await fetch(`https://api.printful.com/store/products/${summary.id}`, {
-            signal: controller2.signal,
-            headers: {
-              'Authorization': `Bearer ${apiKey}`,
-              'Content-Type': 'application/json',
-            },
-          });
-          clearTimeout(timeoutId2);
-          if (!fullResponse.ok) {
-            console.error('Full fetch failed for ID:', summary.id);
-            return null;
-          }
-          const fullJson = await fullResponse.json();
-          if (fullJson.code !== 200 || !fullJson.result) {
-            return null;
-          }
-          return fullJson;
-        } catch (e) {
-          console.error('Printful full fetch error for ID:', summary.id, e);
+        const fullResponse = await fetch(`https://api.printful.com/store/products/${summary.id}`, {
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        if (!fullResponse.ok) {
+          console.error('Full fetch failed for ID:', summary.id);
           return null;
         }
+        const fullJson = await fullResponse.json();
+        if (fullJson.code !== 200 || !fullJson.result) {
+          return null;
+        }
+        return fullJson;
       });
 
       const fullData = await Promise.all(fullPromises);
