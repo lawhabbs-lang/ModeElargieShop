@@ -108,7 +108,6 @@ export default function CheckoutPage() {
           form.setValue('country', countryName);
         }
       } catch (error) {
-        console.log('Location detection failed, using default');
         setIsNigerian(true);
         setSelectedCurrency('NGN');
         setDetectedCountry('Nigeria');
@@ -298,8 +297,6 @@ export default function CheckoutPage() {
       };
 
       session.onpaymentauthorized = (event: any) => {
-        console.log('Apple Pay token:', event.payment.token);
-
         const result = {
           status: window.ApplePaySession.STATUS_SUCCESS,
         };
@@ -373,8 +370,6 @@ export default function CheckoutPage() {
       };
 
       const paymentData = await paymentsClient.loadPaymentData(paymentDataRequest);
-
-      console.log('Google Pay token:', paymentData.paymentMethodData.tokenizationData.token);
 
       toast({
         title: "Payment successful",
