@@ -54,6 +54,12 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-romantic-couple.png',
     '/zyr-romantic-woman.png',
   ],
+  'Zyr Hoodie': [
+    '/zyr-romantic-flat.png',
+    '/zyr-romantic-man.png',
+    '/zyr-romantic-couple.png',
+    '/zyr-romantic-woman.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
