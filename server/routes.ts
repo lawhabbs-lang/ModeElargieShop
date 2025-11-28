@@ -9,6 +9,7 @@ import path from 'path';
 import fs from 'fs';
 
 // Flutterwave import
+// @ts-ignore - flutterwave-node-v3 has no type definitions but works fine at runtime
 import Flutterwave from 'flutterwave-node-v3';
 
 const SHOP_ID = process.env.SHOP_ID || "12172669";
