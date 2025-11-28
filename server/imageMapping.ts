@@ -105,12 +105,14 @@ export function getMappedImages(productTitle: string, productId?: string, select
     // Try exact match
     let colorKey = `${productTitle}-${selectedColor.toLowerCase()}`;
     if (productImageMapping[colorKey]) {
+      console.log(`✅ Found color-specific mapping for: "${colorKey}"`);
       return productImageMapping[colorKey];
     }
     
     // Try with uppercase title
     colorKey = `${productTitle.toUpperCase()}-${selectedColor.toLowerCase()}`;
     if (productImageMapping[colorKey]) {
+      console.log(`✅ Found uppercase color mapping for: "${colorKey}"`);
       return productImageMapping[colorKey];
     }
     
@@ -121,24 +123,30 @@ export function getMappedImages(productTitle: string, productId?: string, select
       const colorLower = selectedColor.toLowerCase();
       
       if (keyLower.includes(titleLower) && keyLower.includes(colorLower)) {
+        console.log(`✅ Found fuzzy color mapping for: "${key}"`);
         return images;
       }
     }
+    console.log(`❌ No color mapping found for: "${productTitle}-${selectedColor}"`);
   }
   
   // Try exact title match
   if (productImageMapping[productTitle]) {
+    console.log(`✅ Found title mapping for: "${productTitle}"`);
     return productImageMapping[productTitle];
   }
   
   // Try uppercase match
   if (productImageMapping[productTitle.toUpperCase()]) {
+    console.log(`✅ Found uppercase mapping for: "${productTitle.toUpperCase()}"`);
     return productImageMapping[productTitle.toUpperCase()];
   }
   
   // Fallback to ID match
   if (productId && productIdImageMapping[productId]) {
+    console.log(`✅ Found ID mapping for: "${productId}"`);
     return productIdImageMapping[productId];
   }
+  console.log(`❌ No mapping found for title: "${productTitle}" id: "${productId}"`);
   return null;
 }

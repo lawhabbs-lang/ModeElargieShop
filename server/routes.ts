@@ -239,6 +239,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Check for manually mapped images (by title or product ID)
         const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
         
+        // Debug logging for SPECTRA products
+        if (syncProduct.name && syncProduct.name.toLowerCase().includes('spectra')) {
+          console.log('🔍 DEBUG SPECTRA PRODUCT:', {
+            name: syncProduct.name,
+            id: syncProduct.id,
+            variants: syncVariants.map((v: any) => ({
+              color: v.color,
+              variant_options: v.variant_options
+            }))
+          });
+        }
+        
         // NOTE: Printful Store API doesn't provide working variant-specific images
         // v.product.image URLs exist but return blank/404s. Using product-level images instead.
         // Use thumbnail_url as primary (most reliable), fallback to any available files
