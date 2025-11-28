@@ -76,8 +76,6 @@ export function categorizeProduct(product: Product): Product {
     'collier ovale': 'jewelry-collection',
     // GE3K hoodie from Mode to Hoodies & Sweats
     'ge3k': 'hoodies-sweats',
-    // Spectra hoodie from Mode to Hoodies & Sweats
-    'spectra': 'hoodies-sweats',
     // Retro CHAOSKEENG from Hoodies to Y2K Retro
     'retro chaoskeeng sweatpants': 'y2k-retro-sweatpants',
     // Women's Recycled Athletic Shorts from Croissant to Women and Jewelries
