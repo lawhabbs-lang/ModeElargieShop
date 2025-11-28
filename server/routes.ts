@@ -245,21 +245,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Check for manually mapped images (by title or product ID)
         const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
         
-        // Debug logging for SPECTRA products
-        if (syncProduct.name && syncProduct.name.toLowerCase().includes('spectra')) {
-          console.log('🔍 DEBUG SPECTRA PRODUCT:', {
-            name: syncProduct.name,
-            id: syncProduct.id,
-            variants: syncVariants.map((v: any) => ({
-              color: v.color,
-              variant_options: v.variant_options
-            }))
-          });
-        }
-        
-        // NOTE: Printful Store API doesn't provide working variant-specific images
-        // v.product.image URLs exist but return blank/404s. Using product-level images instead.
-        // Use thumbnail_url as primary (most reliable), fallback to any available files
         const baseImages = [
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
           ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
@@ -303,26 +288,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
 
-            // If we still don't have color, extract from variant name using comprehensive color list
-            // Only extract if there are multiple variants (indicating color options)
             if (!color && syncVariants.length > 1) {
               const variantName = (v.name || '').toLowerCase();
-              // Expanded color list with many common color names
-              const colorPatterns = [
-                'black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey',
-                'brown', 'navy', 'khaki', 'olive', 'tan', 'beige', 'cream', 'orange', 'coral', 'gold',
-                'silver', 'bronze', 'maroon', 'teal', 'turquoise', 'mint', 'sage', 'lavender', 'ivory',
-                'charcoal', 'slate', 'burgundy', 'emerald', 'forest', 'seafoam', 'peach', 'salmon',
-                'rose', 'lilac', 'indigo', 'violet', 'magenta', 'hot pink', 'dark red', 'light blue',
-                'light gray', 'light grey', 'dark blue', 'dark green', 'off white', 'natural', 'stone',
-                'rust', 'copper', 'rose gold', 'champagne', 'blush', 'taupe', 'ash', 'graphite'
-              ];
-              
-              for (const colorName of colorPatterns) {
-                // Use word boundary matching to avoid false positives (e.g., 'ash' in 'Fashion')
-                const colorRegex = new RegExp(`\\b${colorName.replace(/\s+/g, '\\s+')}\\b`, 'i');
-                if (colorRegex.test(variantName)) {
-                  color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+              const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'navy', 'brown', 'orange', 'beige'];
+              for (const c of colors) {
+                if (variantName.includes(c)) {
+                  color = c.charAt(0).toUpperCase() + c.slice(1);
                   break;
                 }
               }
@@ -337,12 +308,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            // Check for color-specific mapped images
-            let colorMappedImages = undefined;
-            if (color) {
-              colorMappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString(), color);
-            }
-
+            const variantImages = color ? getMappedImages(syncProduct.name || '', syncProduct.id?.toString(), color) : null;
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -353,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: colorMappedImages || productImages,
+              images: variantImages || productImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),

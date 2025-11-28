@@ -106,82 +106,32 @@ export const productIdImageMapping: Record<string, string[]> = {
   ],
 };
 
-// Get mapped images for a product by title, color variant, or ID
 export function getMappedImages(productTitle: string, productId?: string, selectedColor?: string): string[] | null {
-  if (!productTitle) {
-    if (productId && productIdImageMapping[productId]) {
-      return productIdImageMapping[productId];
-    }
-    return null;
+  if (!productTitle) return null;
+  if (!selectedColor) {
+    return productImageMapping[productTitle] || productImageMapping[productTitle.toUpperCase()] || null;
   }
 
-  // Try color-specific match first if color is selected
-  if (selectedColor) {
-    const titleLower = productTitle.toLowerCase();
-    const colorLower = selectedColor.toLowerCase().replace(/\s+/g, ' ').trim();
-    
-    // Quick check: if product contains "spectra" and color is provided, use spectra-hoodie-{color}
-    if (titleLower.includes('spectra') || titleLower.includes('heavy blend')) {
-      const colorMap: Record<string, string> = {
-        'black': '/spectra-hoodie-black.png',
-        'white': '/spectra-hoodie-white.png',
-        'navy': '/spectra-hoodie-navy.png',
-        'carolina blue': '/spectra-hoodie-carolina-blue.png',
-        'carolinablue': '/spectra-hoodie-carolina-blue.png',
-      };
-      
-      for (const [colorKey, imagePath] of Object.entries(colorMap)) {
-        if (colorLower.includes(colorKey) || colorKey.includes(colorLower.split(' ')[0])) {
-          console.log(`✅ SPECTRA: Found image for color "${selectedColor}": ${imagePath}`);
-          return [imagePath];
-        }
-      }
-    }
-    
-    // Try exact match with various title/color combinations
-    let colorKey = `${productTitle}-${selectedColor.toLowerCase()}`;
-    if (productImageMapping[colorKey]) {
-      console.log(`✅ Found color-specific mapping for: "${colorKey}"`);
-      return productImageMapping[colorKey];
-    }
-    
-    // Try with uppercase title
-    colorKey = `${productTitle.toUpperCase()}-${selectedColor.toLowerCase()}`;
-    if (productImageMapping[colorKey]) {
-      console.log(`✅ Found uppercase color mapping for: "${colorKey}"`);
-      return productImageMapping[colorKey];
-    }
-    
-    // Try finding any entry that matches product name and color (case-insensitive, fuzzy)
-    for (const [key, images] of Object.entries(productImageMapping)) {
-      const keyLower = key.toLowerCase();
-      
-      // Check if both product and color are in the key
-      if (keyLower.includes(titleLower.split(' ')[0]) && keyLower.includes(colorLower.split(' ')[0])) {
-        console.log(`✅ Found fuzzy color mapping for: "${key}"`);
-        return images;
-      }
-    }
-    console.log(`❌ No color mapping found for: "${productTitle}-${selectedColor}"`);
+  const titleLower = productTitle.toLowerCase();
+  const colorLower = selectedColor.toLowerCase();
+  
+  // Check all variations
+  const checks = [
+    `${productTitle}-${selectedColor.toLowerCase()}`,
+    `${productTitle.toUpperCase()}-${selectedColor.toLowerCase()}`,
+  ];
+  
+  for (const key of checks) {
+    if (productImageMapping[key]) return productImageMapping[key];
   }
   
-  // Try exact title match
-  if (productImageMapping[productTitle]) {
-    console.log(`✅ Found title mapping for: "${productTitle}"`);
-    return productImageMapping[productTitle];
+  // Fuzzy match: look for product name + color in keys
+  for (const [key, images] of Object.entries(productImageMapping)) {
+    const keyLower = key.toLowerCase();
+    if (keyLower.includes(titleLower.split(' ')[0]) && keyLower.includes(colorLower.split(' ')[0])) {
+      return images;
+    }
   }
   
-  // Try uppercase match
-  if (productImageMapping[productTitle.toUpperCase()]) {
-    console.log(`✅ Found uppercase mapping for: "${productTitle.toUpperCase()}"`);
-    return productImageMapping[productTitle.toUpperCase()];
-  }
-  
-  // Fallback to ID match
-  if (productId && productIdImageMapping[productId]) {
-    console.log(`✅ Found ID mapping for: "${productId}"`);
-    return productIdImageMapping[productId];
-  }
-  console.log(`❌ No mapping found for title: "${productTitle}" id: "${productId}" color: "${selectedColor}"`);
   return null;
 }
