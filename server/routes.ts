@@ -234,9 +234,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           const fullJson = await fullResponse.json();
           if (fullJson.code !== 200 || !fullJson.result) {
+            return null;
+          }
+          return fullJson;
+        } catch (e) {
+          console.error('Printful full fetch error for ID:', summary.id, e);
           return null;
         }
-        return fullJson;
       });
 
       const fullData = await Promise.all(fullPromises);
@@ -347,10 +351,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           currency: 'USD',
           isFeatured: false,
         };
-        } catch (e) {
-          console.error('Printful full fetch error for ID:', summary.id, e);
-          return null;
-        }
       });
 
       // Fallback for failed fetches (use summary)
