@@ -236,17 +236,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
         
-        // Check for manually mapped images (by title or product ID)
-        const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
+        // Check for manually mapped images by product name
+        const mappedImages = getMappedImages(syncProduct.name || '');
         
         const baseImages = [
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
           ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
         ].filter(Boolean);
         
-        // Combine base images with mapped images
-        // Special case: J1s-basketball jersey shows custom images first (main image)
-        // All other products show original first, then custom
+        // Use mapped images if available, otherwise use base images
+        // Special case: J1s-basketball jersey shows custom images first
         const productImages = mappedImages 
           ? (syncProduct.name === 'J1s-basketball jersey' 
               ? [...mappedImages, ...baseImages]
@@ -260,22 +259,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: cleanDescription(syncProduct.description || ''),
           images: productImages,
           variants: syncVariants.map((v: any) => {
-            // Extract size and color from variant options
             let size: string | undefined;
             let color: string | undefined;
             
-            // First, try to extract from variant_options array
             if (v.variant_options && Array.isArray(v.variant_options)) {
               for (const opt of v.variant_options) {
                 const optionName = (opt.option_name || '').toLowerCase();
                 const optionValue = opt.option_value || '';
                 
-                // Match size patterns
                 if (!size && (optionName === 'size' || optionName === 'product' || optionName === 'product type' || optionName === 'dimensions')) {
                   size = optionValue;
                 }
                 
-                // Match color patterns - more comprehensive matching
                 if (!color && (optionName === 'color' || optionName === 'colours' || optionName === 'color name' || optionName === 'color choice')) {
                   color = optionValue;
                 }
@@ -293,16 +288,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
 
-            // If still no size, try extracting from name
             if (!size) {
               const name = (v.name || '').toLowerCase();
-              // Only match letter-based sizes (xs, s, m, l, xl, xxl, etc) or multi-digit shoe sizes (e.g. 10, 11, 12)
-              // Avoid matching single digits from product names like "HOODIE 3"
               const sizeMatch = name.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
-            const customImages = getMappedImages(syncProduct.name || '');
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -313,7 +304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
-              images: customImages || productImages,
+              images: productImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
