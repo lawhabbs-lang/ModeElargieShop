@@ -83,15 +83,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Printify API key not configured" });
       }
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       const response = await fetch(
         `https://api.printify.com/v1/shops/${SHOP_ID}/products.json`,
         {
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
         }
       );
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`Printify API error: ${response.statusText}`);
@@ -432,15 +438,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cached products to speed up responses
+  let cachedProducts: Product[] = [];
+  let cacheTime = 0;
+  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
   // Combined products endpoint
   app.get("/api/products", async (_req, res) => {
     try {
+      // Return cache if fresh (less than 5 minutes old)
+      if (cachedProducts.length > 0 && Date.now() - cacheTime < CACHE_DURATION) {
+        res.set('Cache-Control', 'public, max-age=300');
+        return res.json(cachedProducts);
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+
       const [printifyRes, printfulRes, shineonRes] = await Promise.allSettled([
-        fetch(`http://localhost:5000/api/printify-products`),
-        fetch(`http://localhost:5000/api/printful-products`),
-        fetch(`http://localhost:5000/api/shineon-products`),
+        fetch(`http://localhost:5000/api/printify-products`, { signal: controller.signal }),
+        fetch(`http://localhost:5000/api/printful-products`, { signal: controller.signal }),
+        fetch(`http://localhost:5000/api/shineon-products`, { signal: controller.signal }),
       ]);
 
+      clearTimeout(timeoutId);
       const allProducts: Product[] = [];
 
       if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
@@ -458,8 +479,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (Array.isArray(data)) allProducts.push(...data);
       }
 
+      // Update cache
+      cachedProducts = allProducts;
+      cacheTime = Date.now();
+
+      res.set('Cache-Control', 'public, max-age=300');
       res.json(allProducts);
     } catch (error: any) {
+      // Return cached products if fetch fails
+      if (cachedProducts.length > 0) {
+        res.set('Cache-Control', 'public, max-age=60');
+        return res.json(cachedProducts);
+      }
       console.error('Combined products error:', error);
       res.status(500).json({ error: 'Failed to fetch products' });
     }
