@@ -35,25 +35,6 @@ export const productImageMapping: Record<string, string[]> = {
     '/inkrift-camo-couple.png',
     '/inkrift-camo-hood.png',
   ],
-  // Zyr Hoodie (ROMANTIC) - using uploaded mockup images (various possible titles)
-  'Zyr Hoodie (ROMANTIC)': [
-    '/zyr-romantic-flat.png',
-    '/zyr-romantic-man.png',
-    '/zyr-romantic-couple.png',
-    '/zyr-romantic-woman.png',
-  ],
-  'Zyr Romantic Hoodie': [
-    '/zyr-romantic-flat.png',
-    '/zyr-romantic-man.png',
-    '/zyr-romantic-couple.png',
-    '/zyr-romantic-woman.png',
-  ],
-  'ZYR ROMANTIC HOODIE': [
-    '/zyr-romantic-flat.png',
-    '/zyr-romantic-man.png',
-    '/zyr-romantic-couple.png',
-    '/zyr-romantic-woman.png',
-  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
