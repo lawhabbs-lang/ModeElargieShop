@@ -84,21 +84,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Printify API key not configured" });
       }
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-
       const response = await fetch(
         `https://api.printify.com/v1/shops/${SHOP_ID}/products.json`,
         {
-          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
         }
       );
-
-      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`Printify API error: ${response.statusText}`);
@@ -409,22 +403,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Cached products to speed up responses
   let cachedProducts: Product[] = [];
   let cacheTime = 0;
-  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  const CACHE_DURATION = 5 * 60 * 1000;
 
-  // Combined products endpoint
   app.get("/api/products", async (_req, res) => {
     try {
-      // Return cache if fresh (less than 5 minutes old)
       if (cachedProducts.length > 0 && Date.now() - cacheTime < CACHE_DURATION) {
         res.set('Cache-Control', 'public, max-age=300');
         return res.json(cachedProducts);
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const [printifyRes, printfulRes, shineonRes] = await Promise.allSettled([
         fetch(`http://localhost:5000/api/printify-products`, { signal: controller.signal }),
@@ -437,20 +428,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
         const data = await printifyRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
       if (printfulRes.status === 'fulfilled' && printfulRes.value.ok) {
         const data = await printfulRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
       if (shineonRes.status === 'fulfilled' && shineonRes.value.ok) {
         const data = await shineonRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
-      // Update cache
       cachedProducts = allProducts;
       cacheTime = Date.now();
 
