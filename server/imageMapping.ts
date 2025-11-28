@@ -61,18 +61,26 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-purple-hood.png',
   ],
   // SPECTRA HOODIE - Color-specific images (uploaded)
-  'SPECTRA HOODIE-black': [
-    '/spectra-hoodie-black.png',
-  ],
-  'SPECTRA HOODIE-carolina blue': [
-    '/spectra-hoodie-carolina-blue.png',
-  ],
-  'SPECTRA HOODIE-navy': [
-    '/spectra-hoodie-navy.png',
-  ],
-  'SPECTRA HOODIE-white': [
-    '/spectra-hoodie-white.png',
-  ],
+  // Multiple name variations to match different API responses
+  'SPECTRA HOODIE-black': ['/spectra-hoodie-black.png'],
+  'SPECTRA HOODIE-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'SPECTRA HOODIE-navy': ['/spectra-hoodie-navy.png'],
+  'SPECTRA HOODIE-white': ['/spectra-hoodie-white.png'],
+  
+  'Spectra Hoodie-black': ['/spectra-hoodie-black.png'],
+  'Spectra Hoodie-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'Spectra Hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'Spectra Hoodie-white': ['/spectra-hoodie-white.png'],
+  
+  'spectra hoodie-black': ['/spectra-hoodie-black.png'],
+  'spectra hoodie-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'spectra hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'spectra hoodie-white': ['/spectra-hoodie-white.png'],
+  
+  'spectra-hoodie-black': ['/spectra-hoodie-black.png'],
+  'spectra-hoodie-carolina-blue': ['/spectra-hoodie-carolina-blue.png'],
+  'spectra-hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'spectra-hoodie-white': ['/spectra-hoodie-white.png'],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
@@ -85,17 +93,49 @@ export const productIdImageMapping: Record<string, string[]> = {
 
 // Get mapped images for a product by title, color variant, or ID
 export function getMappedImages(productTitle: string, productId?: string, selectedColor?: string): string[] | null {
+  if (!productTitle) {
+    if (productId && productIdImageMapping[productId]) {
+      return productIdImageMapping[productId];
+    }
+    return null;
+  }
+
   // Try color-specific match first if color is selected
-  if (selectedColor && productTitle) {
-    const colorKey = `${productTitle}-${selectedColor.toLowerCase()}`;
+  if (selectedColor) {
+    // Try exact match
+    let colorKey = `${productTitle}-${selectedColor.toLowerCase()}`;
     if (productImageMapping[colorKey]) {
       return productImageMapping[colorKey];
     }
+    
+    // Try with uppercase title
+    colorKey = `${productTitle.toUpperCase()}-${selectedColor.toLowerCase()}`;
+    if (productImageMapping[colorKey]) {
+      return productImageMapping[colorKey];
+    }
+    
+    // Try finding any entry that matches product name and color (case-insensitive)
+    for (const [key, images] of Object.entries(productImageMapping)) {
+      const keyLower = key.toLowerCase();
+      const titleLower = productTitle.toLowerCase();
+      const colorLower = selectedColor.toLowerCase();
+      
+      if (keyLower.includes(titleLower) && keyLower.includes(colorLower)) {
+        return images;
+      }
+    }
   }
-  // Try title match
-  if (productTitle && productImageMapping[productTitle]) {
+  
+  // Try exact title match
+  if (productImageMapping[productTitle]) {
     return productImageMapping[productTitle];
   }
+  
+  // Try uppercase match
+  if (productImageMapping[productTitle.toUpperCase()]) {
+    return productImageMapping[productTitle.toUpperCase()];
+  }
+  
   // Fallback to ID match
   if (productId && productIdImageMapping[productId]) {
     return productIdImageMapping[productId];
