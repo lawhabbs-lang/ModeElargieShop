@@ -29,12 +29,6 @@ export const productImageMapping: Record<string, string[]> = {
     '/inkrift-woman.png',
     '/inkrift-couple.png',
   ],
-  // INKRIFT HOODIE 2 (CAMO) - using uploaded mockup images
-  'INKRIFT HOODIE 2 (CAMO)': [
-    '/inkrift-camo-man.png',
-    '/inkrift-camo-couple.png',
-    '/inkrift-camo-hood.png',
-  ],
   // INKRIFT HOODIE 3 (CAMO) - using uploaded mockup images
   'INKRIFT HOODIE 3 (CAMO)': [
     '/inkrift-camo-man.png',
