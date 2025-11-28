@@ -1,7 +1,5 @@
 // Manual image mapping for Printful products
 // Maps product titles/IDs to custom image arrays
-// Color-specific images: use format "Product Name-colorname" for color variants
-// Example: "Zyr Hoodie-purple" maps to purple variant images
 export const productImageMapping: Record<string, string[]> = {
   // ME-R1 Football Jersey - using uploaded mockup images
   'ME-R1 Football Jersey': [
@@ -60,16 +58,6 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-purple-couple.png',
     '/zyr-purple-hood.png',
   ],
-  // Color-specific image examples (add color-variant images here)
-  // When uploading color images, use format: "Product Name-colorname"
-  // 'Zyr Hoodie-purple': [
-  //   '/zyr-hoodie-purple-1.png',
-  //   '/zyr-hoodie-purple-2.png',
-  // ],
-  // 'Zyr Hoodie-romantic': [
-  //   '/zyr-hoodie-romantic-1.png',
-  //   '/zyr-hoodie-romantic-2.png',
-  // ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
@@ -80,16 +68,9 @@ export const productIdImageMapping: Record<string, string[]> = {
   ],
 };
 
-// Get mapped images for a product by title, color variant, or ID
-export function getMappedImages(productTitle: string, productId?: string, selectedColor?: string): string[] | null {
-  // Try color-specific match first if color is selected
-  if (selectedColor && productTitle) {
-    const colorKey = `${productTitle}-${selectedColor.toLowerCase()}`;
-    if (productImageMapping[colorKey]) {
-      return productImageMapping[colorKey];
-    }
-  }
-  // Try title match
+// Get mapped images for a product by title or ID
+export function getMappedImages(productTitle: string, productId?: string): string[] | null {
+  // Try title match first
   if (productTitle && productImageMapping[productTitle]) {
     return productImageMapping[productTitle];
   }
