@@ -179,7 +179,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(products);
     } catch (error: any) {
-      console.error('Printify API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printify products' });
     }
   });
@@ -218,7 +217,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           },
         });
         if (!fullResponse.ok) {
-          console.error('Full fetch failed for ID:', summary.id);
           return null;
         }
         const fullJson = await fullResponse.json();
@@ -337,7 +335,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json([...products, ...fallbackProducts]);
     } catch (error: any) {
-      console.error('Printful API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printful products' });
     }
   });
@@ -358,8 +355,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('ShineOn API full error response:', errorText);
         throw new Error(`ShineOn API error: ${response.status} ${response.statusText}`);
       }
 
@@ -410,8 +405,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(products);
     } catch (error: any) {
-      console.error('ShineOn API error:', error);
-      res.json([]); // Fallback empty array, 200 OK
+      res.json([]);
     }
   });
 
@@ -463,12 +457,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.set('Cache-Control', 'public, max-age=300');
       res.json(allProducts);
     } catch (error: any) {
-      // Return cached products if fetch fails
       if (cachedProducts.length > 0) {
         res.set('Cache-Control', 'public, max-age=60');
         return res.json(cachedProducts);
       }
-      console.error('Combined products error:', error);
       res.status(500).json({ error: 'Failed to fetch products' });
     }
   });
@@ -502,7 +494,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ success: true, message: 'Successfully subscribed' });
     } catch (error: any) {
-      console.error('Subscribe error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid email address' });
       }
@@ -578,8 +569,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `,
         });
       } catch (emailError) {
-        console.error('Failed to send confirmation email:', emailError);
-        // Don't fail the request if email fails
       }
 
       res.json({ 
@@ -588,7 +577,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         transaction: verifyData.data 
       });
     } catch (error: any) {
-      console.error('Paystack verify error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid request data' });
       }
@@ -677,11 +665,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `,
         });
       } catch (emailError) {
-        console.error('Failed to send confirmation email:', emailError);
-        // Don't fail the request if email fails
       }
 
-      // Check if browser request (prefer HTML over JSON for direct hits)
       const acceptHeader = req.headers.accept || '';
       if (acceptHeader.includes('text/html') || !acceptHeader.includes('application/json')) {
         // Render simple HTML success page (with fallbacks)
@@ -725,7 +710,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         transaction: verifyResponse.data 
       });
     } catch (error: any) {
-      console.error('Flutterwave verify error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid request data' });
       }
@@ -743,12 +727,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const event = req.body;
-    console.log('Flutterwave webhook received:', event);
-
-    if (event.event === 'charge.completed') {
-      console.log('Payment completed via webhook:', event.data.id);
-    }
-
     res.status(200).send('OK');
   });
 
@@ -770,8 +748,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         GBP: data.rates.GBP || 0.79,
       });
     } catch (error: any) {
-      console.error('Currency rates error:', error);
-      // Return fallback rates
       res.json({
         USD: 1,
         NGN: 1600,
