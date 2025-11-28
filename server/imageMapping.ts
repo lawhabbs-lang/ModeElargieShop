@@ -81,6 +81,21 @@ export const productImageMapping: Record<string, string[]> = {
   'spectra-hoodie-carolina-blue': ['/spectra-hoodie-carolina-blue.png'],
   'spectra-hoodie-navy': ['/spectra-hoodie-navy.png'],
   'spectra-hoodie-white': ['/spectra-hoodie-white.png'],
+  
+  'The Mode Heavy Blend™ Zip Hoodie-black': ['/spectra-hoodie-black.png'],
+  'The Mode Heavy Blend™ Zip Hoodie-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'The Mode Heavy Blend™ Zip Hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'The Mode Heavy Blend™ Zip Hoodie-white': ['/spectra-hoodie-white.png'],
+  
+  'Mode Heavy Blend™ Zip Hoodie-black': ['/spectra-hoodie-black.png'],
+  'Mode Heavy Blend™ Zip Hoodie-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'Mode Heavy Blend™ Zip Hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'Mode Heavy Blend™ Zip Hoodie-white': ['/spectra-hoodie-white.png'],
+  
+  'Heavy Blend™ Zip Hoodie-black': ['/spectra-hoodie-black.png'],
+  'Heavy Blend™ Zip Hoodie-carolina blue': ['/spectra-hoodie-carolina-blue.png'],
+  'Heavy Blend™ Zip Hoodie-navy': ['/spectra-hoodie-navy.png'],
+  'Heavy Blend™ Zip Hoodie-white': ['/spectra-hoodie-white.png'],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
