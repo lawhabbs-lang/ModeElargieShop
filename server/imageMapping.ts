@@ -13,6 +13,7 @@ export const productImageMapping: Record<string, string[]> = {
   'Zyr Hoodie (ROMANTIC)': ['/zyr-romantic-flat.png', '/zyr-romantic-man.png', '/zyr-romantic-couple.png', '/zyr-romantic-woman.png'],
   'INKRIFT HOODIE 2 (CAMO)': ['/inkrift2-camo-back.png', '/inkrift2-camo-man.png', '/inkrift2-camo-hood.png', '/inkrift2-camo-woman.png', '/inkrift2-camo-couple.png'],
   'Zyr Hoodie': ['/zyr-purple-back.png', '/zyr-purple-man.png', '/zyr-purple-woman.png', '/zyr-purple-couple.png', '/zyr-purple-hood.png'],
+  'SPECTRA HOODIE': ['/spectra-hoodie-black.png', '/spectra-hoodie-carolina-blue.png', '/spectra-hoodie-navy.png', '/spectra-hoodie-white.png'],
 };
 
 // Get mapped images for a product by title (simple lookup, no color matching)
