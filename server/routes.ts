@@ -101,12 +101,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const products: Product[] = data.data?.map((item: any) => {
         // Extract product images - handle both image objects and direct URLs
-        const productImages = (item.images || []).map((img: any) => {
+        const baseProductImages = (item.images || []).map((img: any) => {
           if (typeof img === 'string') return img;
           if (img.src) return img.src;
           if (img.url) return img.url;
           return null;
         }).filter(Boolean) || [];
+
+        // Check for manually mapped images (by title or product ID)
+        const mappedImages = getMappedImages(item.title || '', item.id?.toString());
+        
+        // Combine base images with mapped images
+        const productImages = mappedImages 
+          ? [...baseProductImages, ...mappedImages]
+          : baseProductImages;
 
         return {
           id: item.id.toString(),
