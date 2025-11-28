@@ -171,7 +171,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               colorHex: v.options?.color_hex || undefined,
               colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
               inStock: true,
-              images: variantImages && variantImages.length > 0 ? variantImages : productImages,
+              images: variantImages && variantImages.length > 0 ? variantImages : getMappedImages(item.title || '') || productImages,
             };
           }) || [],
         };
@@ -302,6 +302,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            const customImages = getMappedImages(syncProduct.name || '');
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -312,6 +313,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: customImages || productImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
