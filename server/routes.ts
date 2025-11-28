@@ -9,6 +9,7 @@ import path from 'path';
 import fs from 'fs';
 
 // Flutterwave import
+// @ts-ignore - flutterwave-node-v3 has no type definitions but works fine at runtime
 import Flutterwave from 'flutterwave-node-v3';
 
 const SHOP_ID = process.env.SHOP_ID || "12172669";
@@ -164,7 +165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               colorHex: v.options?.color_hex || undefined,
               colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
               inStock: true,
-              images: variantImages && variantImages.length > 0 ? variantImages : productImages,
+              images: variantImages && variantImages.length > 0 ? variantImages : getMappedImages(item.title || '') || productImages,
             };
           }) || [],
         };
@@ -172,7 +173,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(products);
     } catch (error: any) {
-      console.error('Printify API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printify products' });
     }
   });
@@ -211,7 +211,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           },
         });
         if (!fullResponse.ok) {
-          console.error('Full fetch failed for ID:', summary.id);
           return null;
         }
         const fullJson = await fullResponse.json();
@@ -229,20 +228,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const syncVariants = item.result.sync_variants || [];
         const firstVariant = syncVariants[0] || {};
         
-        // Check for manually mapped images (by title or product ID)
-        const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
+        // Check for manually mapped images by product name
+        const mappedImages = getMappedImages(syncProduct.name || '');
         
-        // NOTE: Printful Store API doesn't provide working variant-specific images
-        // v.product.image URLs exist but return blank/404s. Using product-level images instead.
-        // Use thumbnail_url as primary (most reliable), fallback to any available files
         const baseImages = [
           ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
           ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
         ].filter(Boolean);
         
-        // Combine base images with mapped images
-        // Special case: J1s-basketball jersey shows custom images first (main image)
-        // All other products show original first, then custom
+        // Use mapped images if available, otherwise use base images
+        // Special case: J1s-basketball jersey shows custom images first
         const productImages = mappedImages 
           ? (syncProduct.name === 'J1s-basketball jersey' 
               ? [...mappedImages, ...baseImages]
@@ -256,58 +251,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: cleanDescription(syncProduct.description || ''),
           images: productImages,
           variants: syncVariants.map((v: any) => {
-            // Extract size and color from variant options
             let size: string | undefined;
             let color: string | undefined;
             
-            // First, try to extract from variant_options array
             if (v.variant_options && Array.isArray(v.variant_options)) {
               for (const opt of v.variant_options) {
                 const optionName = (opt.option_name || '').toLowerCase();
                 const optionValue = opt.option_value || '';
                 
-                // Match size patterns
                 if (!size && (optionName === 'size' || optionName === 'product' || optionName === 'product type' || optionName === 'dimensions')) {
                   size = optionValue;
                 }
                 
-                // Match color patterns - more comprehensive matching
                 if (!color && (optionName === 'color' || optionName === 'colours' || optionName === 'color name' || optionName === 'color choice')) {
                   color = optionValue;
                 }
               }
             }
 
-            // If we still don't have color, extract from variant name using comprehensive color list
-            // Only extract if there are multiple variants (indicating color options)
             if (!color && syncVariants.length > 1) {
               const variantName = (v.name || '').toLowerCase();
-              // Expanded color list with many common color names
-              const colorPatterns = [
-                'black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey',
-                'brown', 'navy', 'khaki', 'olive', 'tan', 'beige', 'cream', 'orange', 'coral', 'gold',
-                'silver', 'bronze', 'maroon', 'teal', 'turquoise', 'mint', 'sage', 'lavender', 'ivory',
-                'charcoal', 'slate', 'burgundy', 'emerald', 'forest', 'seafoam', 'peach', 'salmon',
-                'rose', 'lilac', 'indigo', 'violet', 'magenta', 'hot pink', 'dark red', 'light blue',
-                'light gray', 'light grey', 'dark blue', 'dark green', 'off white', 'natural', 'stone',
-                'rust', 'copper', 'rose gold', 'champagne', 'blush', 'taupe', 'ash', 'graphite'
-              ];
-              
-              for (const colorName of colorPatterns) {
-                // Use word boundary matching to avoid false positives (e.g., 'ash' in 'Fashion')
-                const colorRegex = new RegExp(`\\b${colorName.replace(/\s+/g, '\\s+')}\\b`, 'i');
-                if (colorRegex.test(variantName)) {
-                  color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+              const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'navy', 'brown', 'orange', 'beige'];
+              for (const c of colors) {
+                if (variantName.includes(c)) {
+                  color = c.charAt(0).toUpperCase() + c.slice(1);
                   break;
                 }
               }
             }
 
-            // If still no size, try extracting from name
             if (!size) {
               const name = (v.name || '').toLowerCase();
-              // Only match letter-based sizes (xs, s, m, l, xl, xxl, etc) or multi-digit shoe sizes (e.g. 10, 11, 12)
-              // Avoid matching single digits from product names like "HOODIE 3"
               const sizeMatch = name.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
@@ -322,6 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: productImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
@@ -354,7 +329,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json([...products, ...fallbackProducts]);
     } catch (error: any) {
-      console.error('Printful API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printful products' });
     }
   });
@@ -375,8 +349,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('ShineOn API full error response:', errorText);
         throw new Error(`ShineOn API error: ${response.status} ${response.statusText}`);
       }
 
@@ -427,40 +399,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(products);
     } catch (error: any) {
-      console.error('ShineOn API error:', error);
-      res.json([]); // Fallback empty array, 200 OK
+      res.json([]);
     }
   });
 
-  // Combined products endpoint
+  let cachedProducts: Product[] = [];
+  let cacheTime = 0;
+  const CACHE_DURATION = 5 * 60 * 1000;
+
   app.get("/api/products", async (_req, res) => {
     try {
+      if (cachedProducts.length > 0 && Date.now() - cacheTime < CACHE_DURATION) {
+        res.set('Cache-Control', 'public, max-age=300');
+        return res.json(cachedProducts);
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       const [printifyRes, printfulRes, shineonRes] = await Promise.allSettled([
-        fetch(`http://localhost:5000/api/printify-products`),
-        fetch(`http://localhost:5000/api/printful-products`),
-        fetch(`http://localhost:5000/api/shineon-products`),
+        fetch(`http://localhost:5000/api/printify-products`, { signal: controller.signal }),
+        fetch(`http://localhost:5000/api/printful-products`, { signal: controller.signal }),
+        fetch(`http://localhost:5000/api/shineon-products`, { signal: controller.signal }),
       ]);
 
+      clearTimeout(timeoutId);
       const allProducts: Product[] = [];
 
       if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
         const data = await printifyRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
       if (printfulRes.status === 'fulfilled' && printfulRes.value.ok) {
         const data = await printfulRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
       if (shineonRes.status === 'fulfilled' && shineonRes.value.ok) {
         const data = await shineonRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
+        if (Array.isArray(data)) allProducts.push(...data.map((p: any) => ({ ...p, description: undefined })));
       }
 
+      cachedProducts = allProducts;
+      cacheTime = Date.now();
+
+      res.set('Cache-Control', 'public, max-age=300');
       res.json(allProducts);
     } catch (error: any) {
-      console.error('Combined products error:', error);
+      if (cachedProducts.length > 0) {
+        res.set('Cache-Control', 'public, max-age=60');
+        return res.json(cachedProducts);
+      }
       res.status(500).json({ error: 'Failed to fetch products' });
     }
   });
@@ -494,7 +484,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ success: true, message: 'Successfully subscribed' });
     } catch (error: any) {
-      console.error('Subscribe error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid email address' });
       }
@@ -570,8 +559,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `,
         });
       } catch (emailError) {
-        console.error('Failed to send confirmation email:', emailError);
-        // Don't fail the request if email fails
       }
 
       res.json({ 
@@ -580,7 +567,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         transaction: verifyData.data 
       });
     } catch (error: any) {
-      console.error('Paystack verify error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid request data' });
       }
@@ -669,11 +655,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `,
         });
       } catch (emailError) {
-        console.error('Failed to send confirmation email:', emailError);
-        // Don't fail the request if email fails
       }
 
-      // Check if browser request (prefer HTML over JSON for direct hits)
       const acceptHeader = req.headers.accept || '';
       if (acceptHeader.includes('text/html') || !acceptHeader.includes('application/json')) {
         // Render simple HTML success page (with fallbacks)
@@ -717,7 +700,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         transaction: verifyResponse.data 
       });
     } catch (error: any) {
-      console.error('Flutterwave verify error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid request data' });
       }
@@ -735,12 +717,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const event = req.body;
-    console.log('Flutterwave webhook received:', event);
-
-    if (event.event === 'charge.completed') {
-      console.log('Payment completed via webhook:', event.data.id);
-    }
-
     res.status(200).send('OK');
   });
 
@@ -762,8 +738,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         GBP: data.rates.GBP || 0.79,
       });
     } catch (error: any) {
-      console.error('Currency rates error:', error);
-      // Return fallback rates
       res.json({
         USD: 1,
         NGN: 1600,
