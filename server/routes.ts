@@ -160,6 +160,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }).filter(Boolean);
             }
 
+            // Check for color-specific mapped images
+            let colorMappedImages = undefined;
+            if (color) {
+              colorMappedImages = getMappedImages(item.title || '', item.id?.toString(), color);
+            }
+
             return {
               id: v.id.toString(),
               title: v.title || 'Default',
@@ -171,7 +177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               colorHex: v.options?.color_hex || undefined,
               colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
               inStock: true,
-              images: variantImages && variantImages.length > 0 ? variantImages : productImages,
+              images: colorMappedImages || (variantImages && variantImages.length > 0 ? variantImages : productImages),
             };
           }) || [],
         };
@@ -331,6 +337,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            // Check for color-specific mapped images
+            let colorMappedImages = undefined;
+            if (color) {
+              colorMappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString(), color);
+            }
+
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
@@ -341,6 +353,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               color: color,
               colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
               inStock: true,
+              images: colorMappedImages || productImages,
             };
           }),
           price: parseFloat(firstVariant.retail_price || '0'),
