@@ -68,15 +68,11 @@ export const productIdImageMapping: Record<string, string[]> = {
 export function getMappedImages(productTitle: string, productId?: string): string[] | null {
   // Try title match first
   if (productTitle && productImageMapping[productTitle]) {
-    const images = productImageMapping[productTitle];
-    // Add cache-buster to force fresh loads
-    return images.map(img => `${img}?v=${Date.now()}`);
+    return productImageMapping[productTitle];
   }
   // Fallback to ID match
   if (productId && productIdImageMapping[productId]) {
-    const images = productIdImageMapping[productId];
-    // Add cache-buster to force fresh loads
-    return images.map(img => `${img}?v=${Date.now()}`);
+    return productIdImageMapping[productId];
   }
   return null;
 }
