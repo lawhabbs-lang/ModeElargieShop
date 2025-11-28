@@ -60,16 +60,19 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-purple-couple.png',
     '/zyr-purple-hood.png',
   ],
-  // Color-specific image examples (add color-variant images here)
-  // When uploading color images, use format: "Product Name-colorname"
-  // 'Zyr Hoodie-purple': [
-  //   '/zyr-hoodie-purple-1.png',
-  //   '/zyr-hoodie-purple-2.png',
-  // ],
-  // 'Zyr Hoodie-romantic': [
-  //   '/zyr-hoodie-romantic-1.png',
-  //   '/zyr-hoodie-romantic-2.png',
-  // ],
+  // SPECTRA HOODIE - Color-specific images (uploaded)
+  'SPECTRA HOODIE-black': [
+    '/spectra-hoodie-black.png',
+  ],
+  'SPECTRA HOODIE-carolina blue': [
+    '/spectra-hoodie-carolina-blue.png',
+  ],
+  'SPECTRA HOODIE-navy': [
+    '/spectra-hoodie-navy.png',
+  ],
+  'SPECTRA HOODIE-white': [
+    '/spectra-hoodie-white.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
