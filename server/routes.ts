@@ -249,10 +249,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ].filter(Boolean);
         
         // Combine base images with mapped images
-        // Special case: J1s-basketball jersey and Zyr Hoodie show custom images first (main image)
+        // Special case: J1s-basketball jersey shows custom images first (main image)
         // All other products show original first, then custom
         const productImages = mappedImages 
-          ? (syncProduct.name === 'J1s-basketball jersey' || syncProduct.name === 'Zyr Hoodie (ROMANTIC)'
+          ? (syncProduct.name === 'J1s-basketball jersey' 
               ? [...mappedImages, ...baseImages]
               : [...baseImages, ...mappedImages])
           : baseImages;
