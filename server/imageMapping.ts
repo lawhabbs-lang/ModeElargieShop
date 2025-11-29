@@ -35,6 +35,13 @@ export const productImageMapping: Record<string, string[]> = {
     '/inkrift-camo-couple.png',
     '/inkrift-camo-hood.png',
   ],
+  // Zyr Hoodie - using uploaded mockup images
+  'Zyr Hoodie': [
+    '/zyr-hoodie-1.png',
+    '/zyr-hoodie-2.png',
+    '/zyr-hoodie-3.png',
+    '/zyr-hoodie-4.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
