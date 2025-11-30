@@ -8,6 +8,7 @@ import { calculateTotalShipping, getShippingBreakdown } from "@/lib/shipping";
 
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [country, setCountry] = useState<string>('Nigeria');
 
   useEffect(() => {
     setCartItems(cartStorage.getCart());
@@ -39,8 +40,8 @@ export default function CartPage() {
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shippingCost = calculateTotalShipping(cartItems);
-  const shippingBreakdown = getShippingBreakdown(cartItems);
+  const shippingCost = calculateTotalShipping(cartItems, country);
+  const shippingBreakdown = getShippingBreakdown(cartItems, country);
   const total = subtotal + shippingCost;
 
   if (cartItems.length === 0) {
@@ -153,9 +154,22 @@ export default function CartPage() {
                   </span>
                 </div>
                 
+                {/* Country Selection */}
+                <div className="mb-3">
+                  <label className="text-sm font-medium block mb-1">Shipping to:</label>
+                  <input
+                    type="text"
+                    placeholder="Enter country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full px-2 py-1 text-sm border border-border rounded-md bg-background"
+                    data-testid="input-ship-country"
+                  />
+                </div>
+
                 {/* Shipping Breakdown */}
                 <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md">
-                  <div className="text-sm font-medium mb-2">Shipping by Source:</div>
+                  <div className="text-sm font-medium mb-2">Shipping by Source ({country}):</div>
                   {shippingBreakdown.map(({ provider, cost }) => (
                     <div key={provider} className="flex justify-between text-sm text-muted-foreground mb-1">
                       <span>{provider}</span>

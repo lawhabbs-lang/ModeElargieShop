@@ -180,8 +180,8 @@ export default function CheckoutPage() {
   });
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shippingCost = calculateTotalShipping(cartItems);
-  const shippingBreakdown = getShippingBreakdown(cartItems);
+  const shippingCost = calculateTotalShipping(cartItems, form.watch('country') || 'Nigeria');
+  const shippingBreakdown = getShippingBreakdown(cartItems, form.watch('country') || 'Nigeria');
   const total = subtotal + shippingCost;
 
   // Currency conversion using live rates with fallback
@@ -816,13 +816,16 @@ export default function CheckoutPage() {
 
                 {/* Shipping Breakdown */}
                 <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md mt-3">
-                  <div className="text-sm font-medium mb-2">Shipping by Source:</div>
+                  <div className="text-sm font-medium mb-2">Shipping by Source to {form.watch('country') || 'Nigeria'}:</div>
                   {shippingBreakdown.map(({ provider, cost }) => (
                     <div key={provider} className="flex justify-between text-sm text-muted-foreground mb-1">
                       <span>{provider}</span>
                       <span>${cost.toFixed(2)}</span>
                     </div>
                   ))}
+                  <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    Shipping updates as you change your destination
+                  </p>
                 </div>
 
                 <div className="flex justify-between">
