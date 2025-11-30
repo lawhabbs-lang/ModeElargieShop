@@ -13,44 +13,57 @@ import Flutterwave from 'flutterwave-node-v3';
 
 const SHOP_ID = process.env.SHOP_ID || "12172669";
 
+// Helper function to strip HTML tags and clean description text
 function cleanDescription(text: string): string {
   if (!text) return '';
   return text
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
+    .replace(/<[^>]*>/g, '') // Remove all HTML tags
+    .replace(/&nbsp;/g, ' ') // Replace HTML entities
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\s+/g, ' ') // Collapse multiple spaces
+    .trim(); // Remove leading/trailing whitespace
 }
 
+// Helper function to extract color option type (e.g., "Drawstring", "Button", "Clothes") from variant title
 function extractColorOptionType(variantTitle: string): string | undefined {
   if (!variantTitle) return undefined;
+  
   const title = variantTitle.toLowerCase();
+  
+  // List of common customizable parts
   const optionTypes = ['drawstring', 'button', 'buttons', 'text', 'clothes', 'clothing', 'garment', 'print', 'label', 'strap', 'band', 'trim', 'pocket', 'collar', 'cuff'];
+  
+  // Look for matches in the title
   for (const optionType of optionTypes) {
     if (title.includes(optionType)) {
+      // Capitalize first letter
       return optionType.charAt(0).toUpperCase() + optionType.slice(1);
     }
   }
+  
   return undefined;
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+
+  // Enable JSON body parsing (added early)
   app.use(express.json());
 
+  // Flutterwave initialization
   const flw = new Flutterwave(
     process.env.FLW_PUBLIC_KEY || '',
     process.env.FLW_SECRET_KEY || ''
   );
 
+  // Test endpoint
   app.get("/api/test", (_req, res) => {
     res.json({ message: "Backend running" });
   });
-
+  // Serve Apple Pay verification file (bulletproof for Replit)
   app.get('/.well-known/apple-developer-merchantid-domain-association', (req, res) => {
     const __filename = new URL(import.meta.url).pathname;
     const __dirname = path.dirname(__filename);
@@ -59,23 +72,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.set('Content-Type', 'text/plain');
       res.send(fs.readFileSync(filePath, 'utf8'));
     } else {
-      res.status(404).send('File missing');
+      res.status(404).send('File missing—check .well-known folder');
     }
   });
-
-  // Optimized product fetching with caching
-  const productCache: { data: Product[]; timestamp: number } = { data: [], timestamp: 0 };
-  const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
+  // Fetch Printify products
   app.get("/api/printify-products", async (_req, res) => {
     try {
-      const now = Date.now();
-      if (productCache.timestamp && now - productCache.timestamp < CACHE_TTL) {
-        return res.json(productCache.data);
-      }
-
       const apiKey = process.env.PRINTIFY_API_KEY;
-      if (!apiKey) return res.status(500).json({ error: "Printify API key not configured" });
+      if (!apiKey) {
+        return res.status(500).json({ error: "Printify API key not configured" });
+      }
 
       const response = await fetch(
         `https://api.printify.com/v1/shops/${SHOP_ID}/products.json`,
@@ -87,10 +93,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       );
 
-      if (!response.ok) throw new Error(`Printify API error: ${response.statusText}`);
+      if (!response.ok) {
+        throw new Error(`Printify API error: ${response.statusText}`);
+      }
 
       const data = await response.json();
+
       const products: Product[] = data.data?.map((item: any) => {
+        // Extract product images - handle both image objects and direct URLs
         const baseProductImages = (item.images || []).map((img: any) => {
           if (typeof img === 'string') return img;
           if (img.src) return img.src;
@@ -98,8 +108,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return null;
         }).filter(Boolean) || [];
 
+        // Check for manually mapped images (by title or product ID)
         const mappedImages = getMappedImages(item.title || '', item.id?.toString());
-        const productImages = mappedImages ? mappedImages : baseProductImages;
+        
+        // Use mapped images if available (replaces base images), otherwise use base images
+        const productImages = mappedImages 
+          ? mappedImages
+          : baseProductImages;
 
         return {
           id: item.id.toString(),
@@ -107,36 +122,375 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: item.title || 'Untitled Product',
           description: cleanDescription(item.description || ''),
           images: productImages.length > 0 ? productImages : [],
-          variants: item.variants?.map((v: any) => ({
-            id: v.id.toString(),
-            title: v.title || 'Default',
-            price: (v.price || 0) / 100,
-            compareAtPrice: ((v.price || 0) / 100) * 4,
-            currency: 'USD',
-            size: v.options?.size,
-            color: v.options?.color,
-            colorHex: v.options?.color_hex,
-            inStock: true,
-          })) || [],
-          price: (item.variants?.[0]?.price || 0) / 100,
-          compareAtPrice: ((item.variants?.[0]?.price || 0) / 100) * 4,
-          currency: 'USD',
-          isFeatured: false,
+
+          variants: item.variants?.map((v: any) => {
+            // Extract size and color from options object or title
+            let size = v.options?.size;
+            let color = v.options?.color;
+            
+            // Fallback: try to extract from title if not in options
+            if (!size || !color) {
+              const title = (v.title || '').toLowerCase();
+              // Common size patterns
+              if (!size) {
+                const sizeMatch = title.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
+                if (sizeMatch) size = sizeMatch[1].toUpperCase();
+              }
+              // Common color patterns
+              if (!color) {
+                const colors = ['black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'brown', 'navy', 'khaki'];
+                const colorMatch = colors.find(c => title.includes(c));
+                if (colorMatch) color = colorMatch.charAt(0).toUpperCase() + colorMatch.slice(1);
+              }
+            }
+
+            // Extract variant images if available - comprehensive image extraction
+            let variantImages: string[] | undefined = undefined;
+            if (v.image?.src) {
+              variantImages = [v.image.src];
+            } else if (v.image?.url) {
+              variantImages = [v.image.url];
+            } else if (typeof v.image === 'string') {
+              variantImages = [v.image];
+            } else if (v.images && Array.isArray(v.images)) {
+              variantImages = v.images.map((img: any) => {
+                if (typeof img === 'string') return img;
+                if (img.src) return img.src;
+                if (img.url) return img.url;
+                return null;
+              }).filter(Boolean);
+            }
+
+            return {
+              id: v.id.toString(),
+              title: v.title || 'Default',
+              price: (v.price || 0) / 100,
+              compareAtPrice: ((v.price || 0) / 100) * 4,
+              currency: 'USD',
+              size: size,
+              color: color,
+              colorHex: v.options?.color_hex || undefined,
+              colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
+              inStock: true,
+              images: variantImages && variantImages.length > 0 ? variantImages : productImages,
+            };
+          }) || [],
         };
       }) || [];
 
-      productCache.data = products;
-      productCache.timestamp = now;
       res.json(products);
     } catch (error: any) {
-      console.error('Printify error:', error);
+      console.error('Printify API error:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch Printify products' });
     }
   });
 
+  // Fetch Printful products
+  app.get("/api/printful-products", async (_req, res) => {
+    try {
+      const apiKey = process.env.PRINTFUL_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Printful API key not configured" });
+      }
+
+      const response = await fetch('https://api.printful.com/store/products', {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Printful API error: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.result || data.result.length === 0) {
+        return res.json([]);
+      }
+
+      // Fetch full details for each summary (parallel, fast)
+      const fullPromises = data.result.map(async (summary: any) => {
+        const fullResponse = await fetch(`https://api.printful.com/store/products/${summary.id}`, {
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        if (!fullResponse.ok) {
+          console.error('Full fetch failed for ID:', summary.id);
+          return null;
+        }
+        const fullJson = await fullResponse.json();
+        if (fullJson.code !== 200 || !fullJson.result) {
+          return null;
+        }
+        return fullJson;
+      });
+
+      const fullData = await Promise.all(fullPromises);
+      const validFull = fullData.filter((item: any) => item !== null);
+
+      const products: Product[] = validFull.map((item: any) => {
+        const syncProduct = item.result.sync_product || {};
+        const syncVariants = item.result.sync_variants || [];
+        const firstVariant = syncVariants[0] || {};
+        
+        // Check for manually mapped images (by title or product ID)
+        const mappedImages = getMappedImages(syncProduct.name || '', syncProduct.id?.toString());
+        
+        // NOTE: Printful Store API doesn't provide working variant-specific images
+        // v.product.image URLs exist but return blank/404s. Using product-level images instead.
+        // Use thumbnail_url as primary (most reliable), fallback to any available files
+        const baseImages = [
+          ...(syncProduct.thumbnail_url ? [syncProduct.thumbnail_url] : []),
+          ...(syncProduct.files?.map((f: any) => f.preview_url || f.thumbnail_url).filter(Boolean) || []),
+        ].filter(Boolean);
+        
+        // Combine base images with mapped images
+        // Special case: J1s-basketball jersey shows custom images first (main image)
+        // All other products show original first, then custom
+        const productImages = mappedImages 
+          ? (syncProduct.name === 'J1s-basketball jersey' 
+              ? [...mappedImages, ...baseImages]
+              : [...baseImages, ...mappedImages])
+          : baseImages;
+
+        return {
+          id: syncProduct.id.toString(),
+          provider: 'printful' as const,
+          title: syncProduct.name || 'Untitled Product',
+          description: cleanDescription(syncProduct.description || ''),
+          images: productImages,
+          variants: syncVariants.map((v: any) => {
+            // Extract size and color from variant options
+            let size: string | undefined;
+            let color: string | undefined;
+            
+            // First, try to extract from variant_options array
+            if (v.variant_options && Array.isArray(v.variant_options)) {
+              for (const opt of v.variant_options) {
+                const optionName = (opt.option_name || '').toLowerCase();
+                const optionValue = opt.option_value || '';
+                
+                // Match size patterns
+                if (!size && (optionName === 'size' || optionName === 'product' || optionName === 'product type' || optionName === 'dimensions')) {
+                  size = optionValue;
+                }
+                
+                // Match color patterns - more comprehensive matching
+                if (!color && (optionName === 'color' || optionName === 'colours' || optionName === 'color name' || optionName === 'color choice')) {
+                  color = optionValue;
+                }
+              }
+            }
+
+            // If we still don't have color, extract from variant name using comprehensive color list
+            // Only extract if there are multiple variants (indicating color options)
+            if (!color && syncVariants.length > 1) {
+              const variantName = (v.name || '').toLowerCase();
+              // Expanded color list with many common color names
+              const colorPatterns = [
+                'black', 'white', 'red', 'blue', 'green', 'yellow', 'pink', 'purple', 'gray', 'grey',
+                'brown', 'navy', 'khaki', 'olive', 'tan', 'beige', 'cream', 'orange', 'coral', 'gold',
+                'silver', 'bronze', 'maroon', 'teal', 'turquoise', 'mint', 'sage', 'lavender', 'ivory',
+                'charcoal', 'slate', 'burgundy', 'emerald', 'forest', 'seafoam', 'peach', 'salmon',
+                'rose', 'lilac', 'indigo', 'violet', 'magenta', 'hot pink', 'dark red', 'light blue',
+                'light gray', 'light grey', 'dark blue', 'dark green', 'off white', 'natural', 'stone',
+                'rust', 'copper', 'rose gold', 'champagne', 'blush', 'taupe', 'ash', 'graphite'
+              ];
+              
+              for (const colorName of colorPatterns) {
+                // Use word boundary matching to avoid false positives (e.g., 'ash' in 'Fashion')
+                const colorRegex = new RegExp(`\\b${colorName.replace(/\s+/g, '\\s+')}\\b`, 'i');
+                if (colorRegex.test(variantName)) {
+                  color = colorName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                  break;
+                }
+              }
+            }
+
+            // If still no size, try extracting from name
+            if (!size) {
+              const name = (v.name || '').toLowerCase();
+              // Only match letter-based sizes (xs, s, m, l, xl, xxl, etc) or multi-digit shoe sizes (e.g. 10, 11, 12)
+              // Avoid matching single digits from product names like "HOODIE 3"
+              const sizeMatch = name.match(/\b(2?xs|s|m|l|xl|2xl|3xl|4xl|5xl|[1-9]\d)\b/i);
+              if (sizeMatch) size = sizeMatch[1].toUpperCase();
+            }
+
+            return {
+              id: v.id.toString(),
+              title: v.name || 'Default',
+              price: parseFloat(v.retail_price || '0'),
+              compareAtPrice: parseFloat(v.retail_price || '0') * 4,
+              currency: 'USD',
+              size: size,
+              color: color,
+              colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
+              inStock: true,
+            };
+          }),
+          price: parseFloat(firstVariant.retail_price || '0'),
+          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4,
+          currency: 'USD',
+          isFeatured: false,
+        };
+      });
+
+      // Fallback for failed fetches (use summary)
+      const failedSummaries = data.result.filter((summary: any) => !validFull.some((f: any) => f.result.sync_product?.id === summary.id));
+      const fallbackProducts = failedSummaries.map((summary: any) => ({
+        id: summary.id.toString(),
+        provider: 'printful' as const,
+        title: summary.name || 'Untitled Product',
+        description: '',
+        images: [summary.thumbnail_url].filter(Boolean),
+        variants: [{
+          id: summary.id.toString(),
+          title: 'Default',
+          price: 0,
+          compareAtPrice: 0 * 4,
+          currency: 'USD',
+        }],
+        price: 0,
+        compareAtPrice: 0 * 4,
+        currency: 'USD',
+        isFeatured: false,
+      }));
+
+      res.json([...products, ...fallbackProducts]);
+    } catch (error: any) {
+      console.error('Printful API error:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch Printful products' });
+    }
+  });
+
+  // Fetch ShineOn products with enhanced render images
+  app.get("/api/shineon-products", async (_req, res) => {
+    try {
+      const apiKey = process.env.SHINEON_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "ShineOn API key not configured" });
+      }
+
+      const response = await fetch('https://api.shineon.com/v1/skus', {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('ShineOn API full error response:', errorText);
+        throw new Error(`ShineOn API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const productList = Array.isArray(data.skus) ? data.skus : [];
+
+      // Manual override for store-facing product titles and retail prices
+      const titleMap: Record<string, string> = {
+        'SO-15026480': 'Boxed W/ LED Luxury Openwork Watch',
+        'SO-15026485': 'Black Chronograph Watch w/ Mahogany Luxury Box',
+      };
+
+      const priceMap: Record<string, number> = {
+        'SO-15026480': 149.95,
+        'SO-15026485': 89.95,
+      };
+
+      const products: Product[] = productList.map((item: any) => {
+        const sku = item.sku?.toString() || item.sku_id?.toString() || '';
+        const productTitle = titleMap[sku] || item.variant_title || item.product_title || item.title || 'Untitled Product';
+        
+        // Check for manually mapped images first
+        const mappedImages = getMappedImages(productTitle, sku);
+        
+        // Collect all available artwork image URLs (multiple formats from ShineOn)
+        const imageSources = [
+          item.artwork?.artwork_raw_src_url,
+          item.artwork?.artwork_production_src_url,
+          item.artwork?.artwork_optimized_src_url,
+          item.artwork?.artwork_th_src_url,
+        ].filter(Boolean);
+
+        const priceValue = priceMap[sku] || parseFloat(item.base_cost || '0') * 2.5;
+        
+        // Use mapped images if available, otherwise use artwork images
+        const productImages = mappedImages 
+          ? mappedImages 
+          : imageSources.length > 0 ? imageSources : ['https://via.placeholder.com/300x300?text=No+Image'];
+
+        return {
+          id: sku || Math.random().toString(),
+          provider: 'shineon' as const,
+          title: productTitle,
+          description: cleanDescription(item.description || ''),
+          images: productImages,
+          variants: [{
+            id: sku || '1',
+            title: item.variant_title || item.title || 'Default',
+            price: priceValue,
+            compareAtPrice: priceValue * 4, // 4x for variants
+            currency: 'USD',
+            colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
+            images: productImages.length > 0 ? productImages : undefined,
+          }],
+          price: priceValue,
+          compareAtPrice: priceValue * 4, // 4x for main
+          currency: 'USD',
+          isFeatured: false,
+        };
+      });
+
+      res.json(products);
+    } catch (error: any) {
+      console.error('ShineOn API error:', error);
+      res.json([]); // Fallback empty array, 200 OK
+    }
+  });
+
+  // Combined products endpoint
+  app.get("/api/products", async (_req, res) => {
+    try {
+      const [printifyRes, printfulRes, shineonRes] = await Promise.allSettled([
+        fetch(`http://localhost:5000/api/printify-products`),
+        fetch(`http://localhost:5000/api/printful-products`),
+        fetch(`http://localhost:5000/api/shineon-products`),
+      ]);
+
+      const allProducts: Product[] = [];
+
+      if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
+        const data = await printifyRes.value.json();
+        if (Array.isArray(data)) allProducts.push(...data);
+      }
+
+      if (printfulRes.status === 'fulfilled' && printfulRes.value.ok) {
+        const data = await printfulRes.value.json();
+        if (Array.isArray(data)) allProducts.push(...data);
+      }
+
+      if (shineonRes.status === 'fulfilled' && shineonRes.value.ok) {
+        const data = await shineonRes.value.json();
+        if (Array.isArray(data)) allProducts.push(...data);
+      }
+
+      res.json(allProducts);
+    } catch (error: any) {
+      console.error('Combined products error:', error);
+      res.status(500).json({ error: 'Failed to fetch products' });
+    }
+  });
+
+  // Email subscription endpoint
   app.post("/api/subscribe", async (req, res) => {
     try {
       const validatedData = subscribeSchema.parse(req.body);
+
       const { client, fromEmail } = await getUncachableSendGridClient();
 
       await client.send({
@@ -144,16 +498,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         from: fromEmail,
         subject: 'Welcome to MODE ÉLARGIE',
         text: 'Thank you for subscribing to MODE ÉLARGIE! Stay tuned for exclusive offers and new collections.',
-        html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h1>Welcome to MODE ÉLARGIE</h1><p>Thank you for subscribing!</p></div>`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #1a0933; font-family: Georgia, serif;">Welcome to MODE ÉLARGIE</h1>
+            <p>Thank you for subscribing to our newsletter!</p>
+            <p>You'll be the first to know about:</p>
+            <ul>
+              <li>New collection launches</li>
+              <li>Exclusive discounts and offers</li>
+              <li>Fashion tips and trends</li>
+            </ul>
+            <p style="color: #666;">Stay stylish,<br>The MODE ÉLARGIE Team</p>
+          </div>
+        `,
       });
 
       res.json({ success: true, message: 'Successfully subscribed' });
     } catch (error: any) {
       console.error('Subscribe error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Invalid email address' });
+      }
       res.status(500).json({ error: error.message || 'Failed to subscribe' });
     }
   });
 
+  // Paystack payment verification
   app.post("/api/paystack/verify", async (req, res) => {
     try {
       const validatedData = paystackVerifySchema.parse(req.body);
@@ -163,6 +533,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Paystack secret key not configured" });
       }
 
+      // Verify payment with Paystack
       const verifyResponse = await fetch(
         `https://api.paystack.co/transaction/verify/${validatedData.reference}`,
         {
@@ -173,15 +544,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       );
 
-      if (!verifyResponse.ok) throw new Error('Payment verification failed');
+      if (!verifyResponse.ok) {
+        throw new Error('Payment verification failed');
+      }
+
       const verifyData = await verifyResponse.json();
 
       if (verifyData.data.status !== 'success') {
         return res.status(400).json({ error: 'Payment not successful' });
       }
 
+      // Send confirmation email via SendGrid
       try {
         const { client, fromEmail } = await getUncachableSendGridClient();
+
         const itemsList = validatedData.items
           .map(item => `- ${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}`)
           .join('\n');
@@ -190,11 +566,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
           to: validatedData.email,
           from: fromEmail,
           subject: 'Order Confirmation - MODE ÉLARGIE',
-          text: `Thank you for your order!\n\n${itemsList}\n\nTotal: $${validatedData.amount.toFixed(2)}`,
-          html: `<div style="font-family: Arial, sans-serif;"><h1>Order Confirmed</h1><p>Thank you!</p></div>`,
+          text: `Thank you for your order!\n\nOrder Details:\n${itemsList}\n\nTotal: $${validatedData.amount.toFixed(2)}\n\nShipping to:\n${validatedData.shippingInfo.address}\n${validatedData.shippingInfo.city}, ${validatedData.shippingInfo.state}\n${validatedData.shippingInfo.country}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h1 style="color: #1a0933; font-family: Georgia, serif;">Order Confirmation</h1>
+              <p>Thank you for your order!</p>
+              <h2>Order Details:</h2>
+              <ul>
+                ${validatedData.items.map(item => 
+                  `<li>${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}</li>`
+                ).join('')}
+              </ul>
+              <p><strong>Total: $${validatedData.amount.toFixed(2)}</strong></p>
+              <h3>Shipping Address:</h3>
+              <p>
+                ${validatedData.shippingInfo.name}<br>
+                ${validatedData.shippingInfo.address}<br>
+                ${validatedData.shippingInfo.city}, ${validatedData.shippingInfo.state}<br>
+                ${validatedData.shippingInfo.country}
+              </p>
+              <p style="color: #666;">We'll process your order shortly and send you tracking information.</p>
+              <p style="color: #666;">Thank you for shopping with MODE ÉLARGIE!</p>
+            </div>
+          `,
         });
       } catch (emailError) {
-        console.error('Email error:', emailError);
+        console.error('Failed to send confirmation email:', emailError);
+        // Don't fail the request if email fails
       }
 
       res.json({ 
@@ -204,43 +602,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error: any) {
       console.error('Paystack verify error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Invalid request data' });
+      }
       res.status(500).json({ error: error.message || 'Payment verification failed' });
     }
   });
 
+  // Flutterwave verification schema (basic, extend in @shared/schema.ts if needed)
+  const flutterwaveVerifySchema = z.object({
+    tx_ref: z.string(),
+    status: z.string(),
+    transaction_id: z.string().optional(),
+    items: z.array(z.object({ title: z.string(), quantity: z.number(), price: z.number() })).optional(),
+    amount: z.number().optional(),
+    email: z.string().email().optional(),
+    shippingInfo: z.object({ 
+      name: z.string().optional(), 
+      address: z.string().optional(), 
+      city: z.string().optional(), 
+      state: z.string().optional(), 
+      country: z.string().optional() 
+    }).optional(),
+  });
+
+  // Flutterwave payment verification (GET for redirect, with HTML fallback for browsers)
   app.get("/api/flutterwave/verify", async (req, res) => {
     try {
-      const { tx_ref, status, transaction_id, email, amount, items, shippingInfo } = req.query;
+      // Parse query params (Flutterwave redirect uses GET)
+      const validatedData = flutterwaveVerifySchema.parse(req.query);
+      if (!process.env.FLW_SECRET_KEY) {
+        return res.status(500).json({ error: "Flutterwave secret key not configured" });
+      }
+
+      const { tx_ref, status, transaction_id } = validatedData;
 
       if (status !== 'successful' || !transaction_id) {
         return res.status(400).json({ error: 'Payment not successful' });
       }
 
-      if (!process.env.FLW_SECRET_KEY) {
-        return res.status(500).json({ error: "Flutterwave secret key not configured" });
-      }
-
+      // Verify payment with Flutterwave
       const verifyResponse = await flw.Transaction.verify({ id: Number(transaction_id) });
 
       if (verifyResponse.status !== 'success' || verifyResponse.data.status !== 'successful') {
         return res.status(400).json({ error: 'Payment verification failed' });
       }
 
+      // Extract amount for use in both email and HTML
+      const amount = validatedData.amount || parseFloat(verifyResponse.data.amount) || 0;
+
+      // Send confirmation email via SendGrid
       try {
         const { client, fromEmail } = await getUncachableSendGridClient();
-        const customerEmail = email || verifyResponse.data.customer?.email || 'customer@example.com';
+
+        const itemsList = validatedData.items
+          ? validatedData.items.map(item => `- ${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}`).join('\n')
+          : 'Order details pending';
+
+        const email = validatedData.email || verifyResponse.data.customer.email || 'customer@example.com';
 
         await client.send({
-          to: customerEmail as string,
+          to: email,
           from: fromEmail,
           subject: 'Order Confirmation - MODE ÉLARGIE',
-          text: `Thank you for your order!`,
-          html: `<div style="font-family: Arial, sans-serif;"><h1>Order Confirmed</h1><p>Thank you!</p></div>`,
+          text: `Thank you for your order!\n\nOrder Details:\n${itemsList}\n\nTotal: $${amount.toFixed(2)}\n\nShipping to:\n${validatedData.shippingInfo?.address || 'TBD'}\n${validatedData.shippingInfo?.city || ''}, ${validatedData.shippingInfo?.state || ''}\n${validatedData.shippingInfo?.country || ''}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h1 style="color: #1a0933; font-family: Georgia, serif;">Order Confirmation</h1>
+              <p>Thank you for your order!</p>
+              <h2>Order Details:</h2>
+              <ul>
+                ${validatedData.items ? validatedData.items.map(item => 
+                  `<li>${item.title} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}</li>`
+                ).join('') : '<li>Details pending</li>'}
+              </ul>
+              <p><strong>Total: $${amount.toFixed(2)}</strong></p>
+              <h3>Shipping Address:</h3>
+              <p>
+                ${validatedData.shippingInfo?.name || 'Customer'}<br>
+                ${validatedData.shippingInfo?.address || 'TBD'}<br>
+                ${validatedData.shippingInfo?.city || ''}, ${validatedData.shippingInfo?.state || ''}<br>
+                ${validatedData.shippingInfo?.country || ''}
+              </p>
+              <p style="color: #666;">We'll process your order shortly and send you tracking information.</p>
+              <p style="color: #666;">Thank you for shopping with MODE ÉLARGIE!</p>
+            </div>
+          `,
         });
       } catch (emailError) {
-        console.error('Email error:', emailError);
+        console.error('Failed to send confirmation email:', emailError);
+        // Don't fail the request if email fails
       }
 
+      // Check if browser request (prefer HTML over JSON for direct hits)
+      const acceptHeader = req.headers.accept || '';
+      if (acceptHeader.includes('text/html') || !acceptHeader.includes('application/json')) {
+        // Render simple HTML success page (with fallbacks)
+        const displayAmount = amount.toFixed(2);
+        const customerEmail = validatedData.email || verifyResponse.data.customer?.email || 'your email';
+        res.set('Content-Type', 'text/html');
+        return res.send(`
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Order Confirmed - MODE ÉLARGIE</title>
+              <style>
+                body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; background: #f9f9f9; }
+                .success { color: #28a745; font-size: 1.5em; margin-bottom: 20px; }
+                .details { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                button { background: #1a0933; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 10px; }
+                button:hover { background: #2a0a43; }
+              </style>
+            </head>
+            <body>
+              <div class="success">✅ Payment Successful!</div>
+              <div class="details">
+                <h2>Thanks for your order!</h2>
+                <p>Order Reference: <strong>${tx_ref}</strong></p>
+                <p>Total: <strong>$${displayAmount}</strong></p>
+                <p>We've sent a confirmation to <em>${customerEmail}</em>.</p>
+                <button onclick="window.location.href='/'">Continue Shopping</button>
+                <button onclick="window.print()">Print Receipt</button>
+              </div>
+            </body>
+          </html>
+        `);
+      }
+
+      // API-style response (JSON)
       res.json({ 
         success: true, 
         message: 'Payment verified successfully',
@@ -248,10 +739,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error: any) {
       console.error('Flutterwave verify error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Invalid request data' });
+      }
       res.status(500).json({ error: error.message || 'Payment verification failed' });
     }
   });
 
+  // Flutterwave webhook (unchanged)
   app.post("/api/flutterwave/webhook", (req, res) => {
     const signature = req.headers['verif-hash'] as string;
     const expectedSignature = process.env.FLW_SECRET_KEY || '';
@@ -260,34 +755,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(401).send('Unauthorized');
     }
 
-    console.log('Flutterwave webhook received:', req.body);
+    const event = req.body;
+    console.log('Flutterwave webhook received:', event);
+
+    if (event.event === 'charge.completed') {
+      console.log('Payment completed via webhook:', event.data.id);
+    }
+
     res.status(200).send('OK');
   });
 
-  app.get("/api/products", async (_req, res) => {
-    try {
-      const [printifyRes] = await Promise.allSettled([
-        fetch(`http://localhost:5000/api/printify-products`),
-      ]);
-
-      const allProducts: Product[] = [];
-
-      if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
-        const data = await printifyRes.value.json();
-        if (Array.isArray(data)) allProducts.push(...data);
-      }
-
-      res.json(allProducts);
-    } catch (error: any) {
-      console.error('Products error:', error);
-      res.status(500).json({ error: 'Failed to fetch products' });
-    }
-  });
-
+  // Currency rates endpoint (using exchangerate-api.com)
   app.get("/api/currency-rates", async (_req, res) => {
     try {
       const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
-      if (!response.ok) throw new Error('Failed to fetch');
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch currency rates');
+      }
+
       const data = await response.json();
 
       res.json({
@@ -297,7 +783,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         GBP: data.rates.GBP || 0.79,
       });
     } catch (error: any) {
-      res.json({ USD: 1, NGN: 1600, EUR: 0.92, GBP: 0.79 });
+      console.error('Currency rates error:', error);
+      // Return fallback rates
+      res.json({
+        USD: 1,
+        NGN: 1600,
+        EUR: 0.92,
+        GBP: 0.79,
+      });
     }
   });
 

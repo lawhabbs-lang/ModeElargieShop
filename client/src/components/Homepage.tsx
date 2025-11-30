@@ -12,7 +12,6 @@ import { Button } from "./ui/button";
 export default function Homepage() {
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
-    staleTime: 1000 * 60 * 10,
   });
 
   const categorizedProducts = products?.map(categorizeProduct) || [];
@@ -21,6 +20,7 @@ export default function Homepage() {
     <div className="min-h-screen">
       <Hero />
 
+      {/* Featured Collections */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
         <div className="text-center mb-12">
           <h2 className="font-serif text-3xl md:text-4xl font-bold mb-4" data-testid="heading-collections">
@@ -46,6 +46,7 @@ export default function Homepage() {
 
               return (
                 <div key={collection.id} data-testid={`section-collection-${collection.id}`}>
+                  {/* Collection Header */}
                   <div className="bg-gradient-to-r from-primary/10 to-accent/10 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-8 rounded-lg">
                     <div className="flex items-center justify-between mb-8">
                       <div>
@@ -67,6 +68,7 @@ export default function Homepage() {
                       </Link>
                     </div>
 
+                    {/* Products Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                       {featuredProducts.map(product => (
                         <ProductCard key={product.id} product={product} />
@@ -79,6 +81,7 @@ export default function Homepage() {
           </div>
         )}
 
+        {/* Shop All CTA */}
         <div className="text-center mt-16">
           <Link href="/collections">
             <Button size="lg" data-testid="button-shop-all-collections">

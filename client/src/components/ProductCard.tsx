@@ -72,8 +72,6 @@ export default function ProductCard({ product }: ProductCardProps) {
           loading="lazy"
           decoding="async"
           fetchPriority="low"
-          srcSet={`${mainImage} 1x, ${mainImage} 2x`}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
         />
         
         {/* Quick Actions - Always Visible on Mobile */}
