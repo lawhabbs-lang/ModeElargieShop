@@ -97,19 +97,29 @@ export const productImageMapping: Record<string, string[]> = {
   ],
   // Women's Recycled Athletic Shorts - using uploaded mockup images (multiple possible titles)
   'Women\'s Recycled Athletic Shorts': [
-    '/shorts-1.png',
-    '/shorts-2.png',
-    '/shorts-3.png',
+    '/athletic-shorts-1.png',
+    '/athletic-shorts-2.png',
+    '/athletic-shorts-3.png',
   ],
   'Recycled Athletic Shorts': [
-    '/shorts-1.png',
-    '/shorts-2.png',
-    '/shorts-3.png',
+    '/athletic-shorts-1.png',
+    '/athletic-shorts-2.png',
+    '/athletic-shorts-3.png',
   ],
   'All-Over Print Recycled Athletic Shorts': [
-    '/shorts-1.png',
-    '/shorts-2.png',
-    '/shorts-3.png',
+    '/athletic-shorts-1.png',
+    '/athletic-shorts-2.png',
+    '/athletic-shorts-3.png',
+  ],
+  'Women\'s Recycled Athletic Shorts (Red)': [
+    '/athletic-shorts-1.png',
+    '/athletic-shorts-2.png',
+    '/athletic-shorts-3.png',
+  ],
+  'All-Over Print Women\'s Recycled Athletic Shorts': [
+    '/athletic-shorts-1.png',
+    '/athletic-shorts-2.png',
+    '/athletic-shorts-3.png',
   ],
 };
 
