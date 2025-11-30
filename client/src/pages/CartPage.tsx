@@ -80,6 +80,8 @@ export default function CartPage() {
                   alt={item.title}
                   className="w-24 h-24 object-cover rounded-md"
                   data-testid={`img-cart-item-${item.productId}`}
+                  loading="lazy"
+                  decoding="async"
                 />
 
                 <div className="flex-1">

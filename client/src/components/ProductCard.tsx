@@ -70,6 +70,8 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
           data-testid={`img-product-${product.id}`}
           loading="lazy"
+          decoding="async"
+          fetchPriority="low"
         />
         
         {/* Quick Actions on Hover */}
