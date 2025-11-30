@@ -424,6 +424,16 @@ export default function CheckoutPage() {
     setFlutterwavePending(true);
     const txRef = 'ME-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
 
+    // Store order data for verification page
+    const orderData = {
+      email: formData.email,
+      amount: convertedTotal,
+      currency: selectedCurrency,
+      items: cartItems,
+      shippingInfo: formData,
+    };
+    sessionStorage.setItem('flutterwave_order_data', JSON.stringify(orderData));
+
     window.FlutterwaveCheckout({
       public_key: flwPublicKey,
       tx_ref: txRef,
@@ -447,23 +457,7 @@ export default function CheckoutPage() {
       },
       onclose: () => {
         setFlutterwavePending(false);
-      },
-      callback: (response: any) => {
-        setFlutterwavePending(false);
-        if (response.status === 'successful') {
-          cartStorage.clearCart();
-          window.dispatchEvent(new Event('cartUpdated'));
-          toast({
-            title: "Payment successful!",
-            description: "Your order has been confirmed. Check your email for details.",
-          });
-          setLocation("/");
-        } else {
-          toast({
-            title: "Payment cancelled",
-            description: "Your payment was not completed.",
-          });
-        }
+        sessionStorage.removeItem('flutterwave_order_data');
       },
     });
   };
