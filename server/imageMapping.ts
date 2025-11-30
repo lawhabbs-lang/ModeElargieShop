@@ -135,6 +135,14 @@ export const productImageMapping: Record<string, string[]> = {
     '/Product-Render-11443_1764487987036.jpg',
     '/Product-Render-11450_1764487987036.jpg',
   ],
+  // Black Chronograph Watch w/ Mahogany Luxury Box - ShineOn luxury watch
+  'Black Chronograph Watch w/ Mahogany Luxury Box': [
+    '/Product-Render-12008_1764488724394.jpg',
+    '/Product-Render-12009_1764488724397.jpg',
+    '/Product-Render-12011_1764488724399.jpg',
+    '/Product-Render-12014_1764488724400.jpg',
+    '/Product-Render-12016_1764488724400.jpg',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
