@@ -95,49 +95,53 @@ export default function CollectionsPage() {
 
       {/* Collections Grid */}
       <div className="container mx-auto px-4 py-12">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {collections.map(collection => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 auto-rows-max">
+          {collections.map((collection, index) => {
             const collectionProducts = getProductsByCollection(categorizedProducts, collection.id);
             const firstProduct = collectionProducts[0];
+            const isLastAndOdd = index === collections.length - 1 && collections.length % 2 === 1;
+            const isLuxuryWatch = collection.id === 'luxury-watch-brand';
 
             return (
               <button
                 key={collection.id}
                 onClick={() => setLocation(`/collections/${collection.id}`)}
-                className="group text-left hover-elevate transition-all"
+                className={`group text-left hover-elevate transition-all ${isLastAndOdd ? 'md:col-span-2 lg:col-span-1' : ''} ${isLuxuryWatch ? 'ring-2 ring-primary/20 rounded-xl' : ''}`}
                 data-testid={`card-collection-${collection.id}`}
               >
-                <div className="relative aspect-[4/5] bg-muted rounded-lg overflow-hidden mb-4">
+                <div className={`relative bg-muted rounded-lg overflow-hidden mb-4 ${isLuxuryWatch ? 'aspect-[16/9] md:aspect-[4/5]' : 'aspect-[4/5]'}`}>
                   {firstProduct?.images[0] ? (
                     <img
                       src={firstProduct.images[0]}
                       alt={collection.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       loading="lazy"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-gradient-to-br from-muted to-muted/50">
                       {collection.id === 'adidas-collection' && <SiAdidas className="text-6xl" />}
-                      {collection.id !== 'adidas-collection' && 'No image'}
+                      {collection.id === 'luxury-watch-brand' && <span className="text-4xl font-serif">⌚</span>}
+                      {collection.id !== 'adidas-collection' && collection.id !== 'luxury-watch-brand' && 'No image'}
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                  <div className={`absolute inset-0 ${isLuxuryWatch ? 'bg-gradient-to-t from-black/70 via-black/30 to-transparent' : 'bg-gradient-to-t from-black/60 via-black/20 to-transparent'}`} />
                   <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                     <div className="flex items-center gap-2 mb-2">
                       {collection.id === 'adidas-collection' && <SiAdidas className="text-2xl" />}
-                      <h3 className="text-2xl font-bold">{collection.name}</h3>
+                      {isLuxuryWatch && <span className="text-xl">✨</span>}
+                      <h3 className={`font-bold ${isLuxuryWatch ? 'text-3xl' : 'text-2xl'}`}>{collection.name}</h3>
                     </div>
-                    <p className="text-sm opacity-90">{collectionProducts.length} items</p>
+                    <p className="text-sm opacity-90">{collectionProducts.length} {collectionProducts.length === 1 ? 'item' : 'items'}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold group-hover:text-primary transition-colors">
+                    <h3 className={`${isLuxuryWatch ? 'text-lg font-bold' : 'font-semibold'} group-hover:text-primary transition-colors`}>
                       {collection.name}
                     </h3>
                     <p className="text-sm text-muted-foreground">{collection.description}</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all flex-shrink-0 ml-2" />
                 </div>
               </button>
             );
