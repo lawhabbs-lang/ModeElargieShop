@@ -129,11 +129,11 @@ export const productImageMapping: Record<string, string[]> = {
   ],
   // Boxed W/ LED Luxury Openwork Watch - ShineOn luxury watch with product renders
   'Boxed W/ LED Luxury Openwork Watch': [
-    '/Product-Render-11428_1764487763515.jpg',
-    '/Product-Render-11433_1764487763516.jpg',
-    '/Product-Render-11443_1764487763517.jpg',
-    '/Product-Render-11446_1764487763517.jpg',
-    '/Product-Render-11450_1764487763518.jpg',
+    '/Product-Render-11429_1764487987033.jpg',
+    '/Product-Render-11433_1764487987034.jpg',
+    '/Product-Render-11434_1764487987035.jpg',
+    '/Product-Render-11443_1764487987036.jpg',
+    '/Product-Render-11450_1764487987036.jpg',
   ],
 };
 
