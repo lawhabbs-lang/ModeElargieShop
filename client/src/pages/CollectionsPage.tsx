@@ -109,7 +109,7 @@ export default function CollectionsPage() {
                 className={`group text-left hover-elevate transition-all ${isLastAndOdd ? 'md:col-span-2 lg:col-span-1' : ''} ${isLuxuryWatch ? 'ring-2 ring-primary/20 rounded-xl' : ''}`}
                 data-testid={`card-collection-${collection.id}`}
               >
-                <div className={`relative bg-muted rounded-lg overflow-hidden mb-4 ${isLuxuryWatch ? 'aspect-[16/9] md:aspect-[4/5]' : 'aspect-[4/5]'}`}>
+                <div className={`relative bg-muted rounded-lg overflow-hidden mb-4 ${isLuxuryWatch ? 'aspect-video' : 'aspect-[4/5]'}`}>
                   {firstProduct?.images[0] ? (
                     <img
                       src={firstProduct.images[0]}
