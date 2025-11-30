@@ -58,29 +58,30 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <div 
-      className="group text-left border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 bg-background cursor-pointer"
+      className="group text-left border border-border rounded-lg overflow-hidden hover-elevate transition-all duration-200 bg-background cursor-pointer h-full flex flex-col"
       data-testid={`card-product-${product.id}`}
       onClick={handleCardClick}
     >
       {/* Image Container */}
-      <div className="relative aspect-square overflow-hidden bg-muted">
+      <div className="relative aspect-square overflow-hidden bg-muted flex-shrink-0">
         <img
           src={mainImage}
           alt={product.title}
-          className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           data-testid={`img-product-${product.id}`}
           loading="lazy"
           decoding="async"
           fetchPriority="low"
         />
         
-        {/* Quick Actions on Hover */}
-        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Quick Actions - Always Visible on Mobile */}
+        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
             onClick={handleWishlist}
-            className="bg-white p-2 rounded-full shadow-lg hover:bg-primary hover:text-white transition-colors"
+            className="bg-white/90 p-2 rounded-full shadow-lg hover:bg-primary hover:text-white transition-colors active:scale-95"
             data-testid={`button-wishlist-${product.id}`}
             type="button"
+            aria-label="Add to wishlist"
           >
             <Heart className="w-4 h-4" />
           </button>
@@ -98,25 +99,27 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Content */}
-      <div className="p-4 space-y-3">
-        <h3 
-          className="text-base font-medium text-foreground line-clamp-2"
-          data-testid={`text-product-title-${product.id}`}
-        >
-          {product.title}
-        </h3>
+      <div className="p-3 sm:p-4 space-y-3 flex-grow flex flex-col justify-between">
+        <div>
+          <h3 
+            className="text-sm sm:text-base font-semibold text-foreground line-clamp-2 leading-tight"
+            data-testid={`text-product-title-${product.id}`}
+          >
+            {product.title}
+          </h3>
+        </div>
         
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1">
             <p 
-              className="text-lg font-bold text-primary"
+              className="text-base sm:text-lg font-bold text-primary"
               data-testid={`text-product-price-${product.id}`}
             >
               ${defaultVariant?.price.toFixed(2)}
             </p>
             {product.variants.length > 1 && (
-              <p className="text-xs text-muted-foreground">
-                {product.variants.length} options
+              <p className="text-xs text-muted-foreground mt-1">
+                {product.variants.length} option{product.variants.length !== 1 ? 's' : ''}
               </p>
             )}
           </div>
@@ -124,9 +127,10 @@ export default function ProductCard({ product }: ProductCardProps) {
           <Button
             onClick={handleAddToCart}
             size="icon"
-            className="rounded-full"
+            className="rounded-full flex-shrink-0 active:scale-95 transition-transform"
             data-testid={`button-add-to-cart-${product.id}`}
             type="button"
+            aria-label={`Add ${product.title} to cart`}
           >
             <ShoppingCart className="h-4 w-4" />
           </Button>

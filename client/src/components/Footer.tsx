@@ -146,7 +146,6 @@ export default function Footer() {
 
             {/* Payment Methods */}
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">We Accept</h3>
               <div className="space-y-3">
                 {paymentMethods.map((method) => {
                   const Icon = method.icon;

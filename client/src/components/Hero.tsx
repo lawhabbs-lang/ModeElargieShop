@@ -33,19 +33,19 @@ export default function Hero() {
       </div>
 
       {/* Content Container */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-20 md:py-0">
+      <div className="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 text-center py-16 md:py-0 w-full">
         
         {/* Premium Badge */}
-        <div className="mb-8 md:mb-12">
-          <div className="inline-flex items-center gap-2 px-6 py-2 bg-white/5 border border-white/10 rounded-full backdrop-blur-md hover:bg-white/10 transition-colors duration-300">
-            <span className="text-xs md:text-sm font-light text-white/80 uppercase tracking-widest">Luxury Fashion Reimagined</span>
-            <div className="w-1 h-1 rounded-full bg-purple-400" />
+        <div className="mb-6 sm:mb-8 md:mb-12">
+          <div className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 bg-white/5 border border-white/10 rounded-full backdrop-blur-md hover:bg-white/10 transition-colors duration-300 text-center">
+            <span className="text-xs sm:text-sm font-light text-white/80 uppercase tracking-widest">Luxury Fashion Reimagined</span>
+            <div className="w-1 h-1 rounded-full bg-purple-400 flex-shrink-0" />
           </div>
         </div>
 
         {/* Main Headline - Ultra Luxury */}
         <h1 
-          className="font-serif text-5xl md:text-7xl lg:text-8xl font-black text-white mb-4 md:mb-8 max-w-5xl leading-none tracking-tight mx-auto"
+          className="font-serif text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black text-white mb-3 sm:mb-4 md:mb-8 max-w-full leading-tight sm:leading-none tracking-tight mx-auto px-2"
           data-testid="heading-hero"
         >
           MODE
@@ -54,29 +54,29 @@ export default function Hero() {
 
         {/* Luxury Tagline */}
         <p 
-          className="text-lg md:text-2xl text-white/70 max-w-3xl mx-auto mb-8 md:mb-16 font-light tracking-wide"
+          className="text-base sm:text-lg md:text-2xl text-white/70 max-w-3xl mx-auto mb-6 sm:mb-8 md:mb-16 font-light tracking-wide px-2 leading-relaxed"
           data-testid="text-hero-tagline"
         >
-          Luxury fashion for eccentric individuals. Discover curated collections that celebrate bold, unapologetic style and self-expression.
+          Luxury fashion for eccentric individuals. Discover curated collections that celebrate bold, unapologetic style.
         </p>
 
         {/* CTA Buttons - Premium Styling */}
-        <div className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16 md:mb-20">
-          <Link href="/collections">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 justify-center items-center mb-12 sm:mb-16 md:mb-20 px-2">
+          <Link href="/collections" className="w-full sm:w-auto">
             <Button 
               size="lg"
-              className="px-8 md:px-12 py-5 md:py-7 text-base md:text-lg font-bold uppercase tracking-widest bg-gradient-to-r from-purple-600 to-purple-500 text-white hover:from-purple-700 hover:to-purple-600 transition-all duration-300 shadow-2xl hover:shadow-[0_20px_60px_rgba(147,51,234,0.4)]"
+              className="w-full sm:w-auto px-6 sm:px-8 md:px-12 py-4 sm:py-5 md:py-7 text-sm sm:text-base md:text-lg font-bold uppercase tracking-widest bg-gradient-to-r from-purple-600 to-purple-500 text-white hover:from-purple-700 hover:to-purple-600 transition-all duration-300 shadow-2xl hover:shadow-[0_20px_60px_rgba(147,51,234,0.4)] active:scale-95"
               data-testid="button-shop-now"
             >
               Shop Collections
             </Button>
           </Link>
 
-          <Link href="/products">
+          <Link href="/products" className="w-full sm:w-auto">
             <Button 
               variant="outline"
               size="lg"
-              className="px-8 md:px-12 py-5 md:py-7 text-base md:text-lg font-bold uppercase tracking-widest border-2 border-white/30 text-white hover:bg-white/10 hover:border-white/50 transition-all duration-300 backdrop-blur-sm"
+              className="w-full sm:w-auto px-6 sm:px-8 md:px-12 py-4 sm:py-5 md:py-7 text-sm sm:text-base md:text-lg font-bold uppercase tracking-widest border-2 border-white/30 text-white hover:bg-white/10 hover:border-white/50 transition-all duration-300 backdrop-blur-sm active:scale-95"
               data-testid="button-view-all"
             >
               Explore All
