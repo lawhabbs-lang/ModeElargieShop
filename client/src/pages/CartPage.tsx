@@ -4,6 +4,7 @@ import { cartStorage } from "@/lib/cart";
 import { CartItem } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Trash2, Plus, Minus } from "lucide-react";
+import { calculateTotalShipping, getShippingBreakdown } from "@/lib/shipping";
 
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -37,7 +38,10 @@ export default function CartPage() {
     window.dispatchEvent(new Event('cartUpdated'));
   };
 
-  const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const shippingCost = calculateTotalShipping(cartItems);
+  const shippingBreakdown = getShippingBreakdown(cartItems);
+  const total = subtotal + shippingCost;
 
   if (cartItems.length === 0) {
     return (
@@ -145,13 +149,28 @@ export default function CartPage() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="font-medium" data-testid="text-subtotal">
-                    ${total.toFixed(2)}
+                    ${subtotal.toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="font-medium">Calculated at checkout</span>
+                
+                {/* Shipping Breakdown */}
+                <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md">
+                  <div className="text-sm font-medium mb-2">Shipping by Source:</div>
+                  {shippingBreakdown.map(({ provider, cost }) => (
+                    <div key={provider} className="flex justify-between text-sm text-muted-foreground mb-1">
+                      <span>{provider}</span>
+                      <span>${cost.toFixed(2)}</span>
+                    </div>
+                  ))}
                 </div>
+
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Shipping</span>
+                  <span className="font-medium" data-testid="text-shipping">
+                    ${shippingCost.toFixed(2)}
+                  </span>
+                </div>
+
                 <div className="border-t border-border pt-4">
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>

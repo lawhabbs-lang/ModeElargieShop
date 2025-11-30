@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { Loader2, CreditCard, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { calculateTotalShipping, getShippingBreakdown } from "@/lib/shipping";
 
 declare global {
   interface Window {
@@ -178,7 +179,10 @@ export default function CheckoutPage() {
     queryKey: ['/api/currency-rates'],
   });
 
-  const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const shippingCost = calculateTotalShipping(cartItems);
+  const shippingBreakdown = getShippingBreakdown(cartItems);
+  const total = subtotal + shippingCost;
 
   // Currency conversion using live rates with fallback
   const convertedTotal = rates 
@@ -807,8 +811,25 @@ export default function CheckoutPage() {
               <div className="border-t border-border pt-4 space-y-2">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span data-testid="text-checkout-subtotal">${total.toFixed(2)}</span>
+                  <span data-testid="text-checkout-subtotal">${subtotal.toFixed(2)}</span>
                 </div>
+
+                {/* Shipping Breakdown */}
+                <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md mt-3">
+                  <div className="text-sm font-medium mb-2">Shipping by Source:</div>
+                  {shippingBreakdown.map(({ provider, cost }) => (
+                    <div key={provider} className="flex justify-between text-sm text-muted-foreground mb-1">
+                      <span>{provider}</span>
+                      <span>${cost.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Shipping</span>
+                  <span>${shippingCost.toFixed(2)}</span>
+                </div>
+
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total ({selectedCurrency})</span>
                   <span data-testid="text-checkout-total">
