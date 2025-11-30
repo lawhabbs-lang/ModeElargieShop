@@ -48,6 +48,11 @@ export const collections: CollectionWithBranding[] = [
     name: 'Hoodies & Sweats',
     description: 'Cozy essentials including hoodies, sweatshirts, and sweatpants',
   },
+  {
+    id: 'luxury-watch-brand',
+    name: 'LUXURY WATCH BRAND',
+    description: 'Premium luxury wristwatches and timepieces',
+  },
 ];
 
 // Categorize products by title keywords
@@ -82,9 +87,9 @@ export function categorizeProduct(product: Product): Product {
     'retro chaoskeeng sweatpants': 'y2k-retro-sweatpants',
     // Women's Recycled Athletic Shorts from Croissant to Women and Jewelries
     'women\'s recycled athletic shorts': 'jewelry-collection',
-    // ShineOn watches from Women & Jewelries to The Mode Collection
-    'boxed w/ led luxury openwork watch': 'the-mode-collection',
-    'black chronograph watch w/ mahogany luxury box': 'the-mode-collection',
+    // ShineOn watches to Luxury Watch Brand collection
+    'boxed w/ led luxury openwork watch': 'luxury-watch-brand',
+    'black chronograph watch w/ mahogany luxury box': 'luxury-watch-brand',
   };
 
   // Apply override if title matches a key (exact substring)
