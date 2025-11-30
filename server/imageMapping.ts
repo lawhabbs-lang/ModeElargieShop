@@ -72,6 +72,15 @@ export const productImageMapping: Record<string, string[]> = {
     '/spectra-hoodie-2.png',
     '/spectra-hoodie-3.png',
   ],
+  // GE3K - using uploaded mockup images (black, indigo blue, sand)
+  'GE3K': [
+    '/ge3k-1.jpg',
+    '/ge3k-2.jpg',
+    '/ge3k-3.jpg',
+    '/ge3k-4.jpg',
+    '/ge3k-5.jpg',
+    '/ge3k-6.jpg',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
