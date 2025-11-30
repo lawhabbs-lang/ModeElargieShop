@@ -403,6 +403,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const products: Product[] = productList.map((item: any) => {
+        const sku = item.sku?.toString() || item.sku_id?.toString() || '';
+        const productTitle = titleMap[sku] || item.variant_title || item.product_title || item.title || 'Untitled Product';
+        
+        // Check for manually mapped images first
+        const mappedImages = getMappedImages(productTitle, sku);
+        
         // Collect all available artwork image URLs (multiple formats from ShineOn)
         const imageSources = [
           item.artwork?.artwork_raw_src_url,
@@ -411,15 +417,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           item.artwork?.artwork_th_src_url,
         ].filter(Boolean);
 
-        const sku = item.sku?.toString() || item.sku_id?.toString() || '';
         const priceValue = priceMap[sku] || parseFloat(item.base_cost || '0') * 2.5;
+        
+        // Use mapped images if available, otherwise use artwork images
+        const productImages = mappedImages 
+          ? mappedImages 
+          : imageSources.length > 0 ? imageSources : ['https://via.placeholder.com/300x300?text=No+Image'];
 
         return {
           id: sku || Math.random().toString(),
           provider: 'shineon' as const,
-          title: titleMap[sku] || item.variant_title || item.product_title || item.title || 'Untitled Product',
+          title: productTitle,
           description: cleanDescription(item.description || ''),
-          images: imageSources.length > 0 ? imageSources : ['https://via.placeholder.com/300x300?text=No+Image'],
+          images: productImages,
           variants: [{
             id: sku || '1',
             title: item.variant_title || item.title || 'Default',
@@ -427,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             compareAtPrice: priceValue * 4, // 4x for variants
             currency: 'USD',
             colorOptionType: extractColorOptionType(item.variant_title || item.title || ''),
-            images: imageSources.length > 0 ? imageSources : undefined,
+            images: productImages.length > 0 ? productImages : undefined,
           }],
           price: priceValue,
           compareAtPrice: priceValue * 4, // 4x for main
