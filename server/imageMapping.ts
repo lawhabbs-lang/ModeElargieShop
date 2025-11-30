@@ -127,6 +127,14 @@ export const productImageMapping: Record<string, string[]> = {
     '/bikini-2.png',
     '/bikini-3.png',
   ],
+  // Boxed W/ LED Luxury Openwork Watch - ShineOn luxury watch with product renders
+  'Boxed W/ LED Luxury Openwork Watch': [
+    '/Product-Render-11429_1764487393614.jpg',
+    '/Product-Render-11443_1764487393615.jpg',
+    '/Product-Render-11446_1764487393616.jpg',
+    '/Product-Render-11450_1764487393616.jpg',
+    '/Product-Render-11457_1764487393617.jpg',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
