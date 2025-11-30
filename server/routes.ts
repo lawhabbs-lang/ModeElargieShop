@@ -111,9 +111,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Check for manually mapped images (by title or product ID)
         const mappedImages = getMappedImages(item.title || '', item.id?.toString());
         
-        // Combine base images with mapped images
+        // Use mapped images if available (replaces base images), otherwise use base images
         const productImages = mappedImages 
-          ? [...baseProductImages, ...mappedImages]
+          ? mappedImages
           : baseProductImages;
 
         return {
