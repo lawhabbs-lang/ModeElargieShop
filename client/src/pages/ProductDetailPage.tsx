@@ -197,6 +197,8 @@ export default function ProductDetailPage() {
                     alt={`${product.title}${selectedColor ? ` - ${selectedColor}` : ''}`}
                     className="w-full h-full object-cover transition-opacity duration-300"
                     data-testid={`img-product-main-${selectedImageIndex}`}
+                    decoding="async"
+                    importance="high"
                   />
                   {displayImages.length > 1 && (
                     <>
@@ -242,6 +244,8 @@ export default function ProductDetailPage() {
                       src={img}
                       alt={`${product.title} ${idx + 1}`}
                       className="w-full h-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </button>
                 ))}
