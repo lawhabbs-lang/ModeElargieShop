@@ -56,16 +56,21 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-romantic-woman.png',
     '/zyr-romantic-man.png',
   ],
-  // Spectra Hoodie - using uploaded mockup images (multiple possible titles)
+  // SPECTRA HOODIE - using uploaded mockup images
+  'SPECTRA HOODIE': [
+    '/spectra-hoodie-1.png',
+    '/spectra-hoodie-2.png',
+    '/spectra-hoodie-3.png',
+  ],
   'Spectra Hoodie': [
-    '/spectra-hoodie-black.png',
-    '/spectra-hoodie-blue.png',
-    '/spectra-hoodie-navy.png',
+    '/spectra-hoodie-1.png',
+    '/spectra-hoodie-2.png',
+    '/spectra-hoodie-3.png',
   ],
   'Unisex Heavy Blend Zip Hoodie': [
-    '/spectra-hoodie-black.png',
-    '/spectra-hoodie-blue.png',
-    '/spectra-hoodie-navy.png',
+    '/spectra-hoodie-1.png',
+    '/spectra-hoodie-2.png',
+    '/spectra-hoodie-3.png',
   ],
 };
 
