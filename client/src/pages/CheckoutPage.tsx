@@ -108,7 +108,6 @@ export default function CheckoutPage() {
           form.setValue('country', countryName);
         }
       } catch (error) {
-        console.log('Location detection failed, using default');
         setIsNigerian(true);
         setSelectedCurrency('NGN');
         setDetectedCountry('Nigeria');
@@ -292,13 +291,11 @@ export default function CheckoutPage() {
           });
           session.abort();
         } catch (error) {
-          console.error('Apple Pay validation error:', error);
           session.abort();
         }
       };
 
       session.onpaymentauthorized = (event: any) => {
-        console.log('Apple Pay token:', event.payment.token);
 
         const result = {
           status: window.ApplePaySession.STATUS_SUCCESS,
