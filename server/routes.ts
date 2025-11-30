@@ -367,7 +367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fetch ShineOn products
+  // Fetch ShineOn products with enhanced render images
   app.get("/api/shineon-products", async (_req, res) => {
     try {
       const apiKey = process.env.SHINEON_API_KEY;
@@ -403,10 +403,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const products: Product[] = productList.map((item: any) => {
-        const imageSources = [
+        // Base images from artwork
+        const baseImages = [
           item.artwork?.artwork_optimized_src_url,
-          item.artwork?.artwork_th_src_url,
+          item.artwork?.artwork_production_src_url,
+          item.artwork?.artwork_raw_src_url,
         ].filter(Boolean);
+
+        // Fetch render images (multiple mockup views of the watch)
+        // Use render IDs to generate preview URLs for actual product mockups
+        const renderImages: string[] = [];
+        if (item.renders && Array.isArray(item.renders) && item.renders.length > 0) {
+          // Take first 3-5 renders to show different mockup angles/contexts
+          const renderIds = item.renders.slice(0, 4);
+          for (const renderId of renderIds) {
+            // ShineOn provides render images via CDN pattern
+            const renderUrl = `https://s3.amazonaws.com/shineon-cdn-public/fulfillment/renders/${renderId}.png`;
+            renderImages.push(renderUrl);
+          }
+        }
+
+        // Combine: artwork first (design), then renders (product mockups showing actual watch)
+        const imageSources = [...baseImages, ...renderImages].filter(Boolean);
 
         const sku = item.sku?.toString() || item.sku_id?.toString() || '';
         const priceValue = priceMap[sku] || parseFloat(item.base_cost || '0') * 2.5;
