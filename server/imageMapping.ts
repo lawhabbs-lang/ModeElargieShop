@@ -121,6 +121,12 @@ export const productImageMapping: Record<string, string[]> = {
     '/athletic-shorts-2.png',
     '/athletic-shorts-3.png',
   ],
+  // Recycled high-waisted bikini - using uploaded mockup images
+  'Recycled high-waisted bikini': [
+    '/bikini-1.png',
+    '/bikini-2.png',
+    '/bikini-3.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
