@@ -81,6 +81,15 @@ export const productImageMapping: Record<string, string[]> = {
     '/ge3k-5.jpg',
     '/ge3k-6.jpg',
   ],
+  // Mode Unisex Hoodie - using uploaded mockup images (black, indigo blue, military green)
+  'Mode Unisex Hoodie': [
+    '/mode-1.jpg',
+    '/mode-2.jpg',
+    '/mode-3.jpg',
+    '/mode-4.jpg',
+    '/mode-5.jpg',
+    '/mode-6.jpg',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
