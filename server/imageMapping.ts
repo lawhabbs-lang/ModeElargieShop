@@ -90,6 +90,11 @@ export const productImageMapping: Record<string, string[]> = {
     '/mode-5.jpg',
     '/mode-6.jpg',
   ],
+  // Bodycon dress - using uploaded mockup images
+  'Bodycon dress': [
+    '/bodycon-dress-1.png',
+    '/bodycon-dress-2.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
