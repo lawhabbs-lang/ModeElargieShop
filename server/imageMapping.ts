@@ -56,8 +56,13 @@ export const productImageMapping: Record<string, string[]> = {
     '/zyr-romantic-woman.png',
     '/zyr-romantic-man.png',
   ],
-  // Spectra Hoodie - using uploaded mockup images
+  // Spectra Hoodie - using uploaded mockup images (multiple possible titles)
   'Spectra Hoodie': [
+    '/spectra-hoodie-black.png',
+    '/spectra-hoodie-blue.png',
+    '/spectra-hoodie-navy.png',
+  ],
+  'Unisex Heavy Blend Zip Hoodie': [
     '/spectra-hoodie-black.png',
     '/spectra-hoodie-blue.png',
     '/spectra-hoodie-navy.png',
