@@ -36,7 +36,10 @@ export default function CheckoutSuccessPage() {
           `/api/flutterwave/verify?tx_ref=${txRef}&status=${status}&transaction_id=${transactionId}&email=${encodeURIComponent(orderData.email || '')}&amount=${orderData.amount || ''}&items=${encodeURIComponent(JSON.stringify(orderData.items || []))}&shippingInfo=${encodeURIComponent(JSON.stringify(orderData.shippingInfo || {}))}`,
           {
             method: 'GET',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
           }
         );
 
