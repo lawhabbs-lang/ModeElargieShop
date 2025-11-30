@@ -95,6 +95,12 @@ export const productImageMapping: Record<string, string[]> = {
     '/bodycon-dress-1.png',
     '/bodycon-dress-2.png',
   ],
+  // Women's Recycled Athletic Shorts - using uploaded mockup images
+  'Women\'s Recycled Athletic Shorts': [
+    '/shorts-1.png',
+    '/shorts-2.png',
+    '/shorts-3.png',
+  ],
 };
 
 // Product ID to images mapping (fallback when title doesn't match)
