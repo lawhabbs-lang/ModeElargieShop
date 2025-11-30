@@ -403,21 +403,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const products: Product[] = productList.map((item: any) => {
-        // Fetch render images (multiple mockup views of the watch)
-        // Use render IDs to generate preview URLs for actual product mockups
-        const renderImages: string[] = [];
-        if (item.renders && Array.isArray(item.renders) && item.renders.length > 0) {
-          // Take first 3-5 renders to show different mockup angles/contexts
-          const renderIds = item.renders.slice(0, 5);
-          for (const renderId of renderIds) {
-            // ShineOn provides render images via CDN pattern
-            const renderUrl = `https://s3.amazonaws.com/shineon-cdn-public/fulfillment/renders/${renderId}.png`;
-            renderImages.push(renderUrl);
-          }
-        }
-
-        // Use only product mockup renders
-        const imageSources = renderImages.filter(Boolean);
+        // Collect all available artwork image URLs (multiple formats from ShineOn)
+        const imageSources = [
+          item.artwork?.artwork_raw_src_url,
+          item.artwork?.artwork_production_src_url,
+          item.artwork?.artwork_optimized_src_url,
+          item.artwork?.artwork_th_src_url,
+        ].filter(Boolean);
 
         const sku = item.sku?.toString() || item.sku_id?.toString() || '';
         const priceValue = priceMap[sku] || parseFloat(item.base_cost || '0') * 2.5;
