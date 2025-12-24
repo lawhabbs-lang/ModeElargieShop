@@ -198,6 +198,14 @@ export default function CheckoutPage() {
     postalCode
   );
 
+  // Auto-detect country/state from input if not set
+  useEffect(() => {
+    if (country && country !== detectedCountry) {
+      setDetectedCountry(country);
+      setIsNigerian(country === 'Nigeria');
+    }
+  }, [country, detectedCountry]);
+
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const shippingCost = calculateTotalShipping(cartItems, country, mixedProviderRate || undefined);
   const shippingBreakdown = getShippingBreakdown(cartItems, country, mixedProviderRate || undefined);

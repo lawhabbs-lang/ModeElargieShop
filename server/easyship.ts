@@ -189,7 +189,7 @@ export async function getEasyshipRates(
     const parcel = getDefaultParcel();
 
     // Create shipment and get rates
-    const ratesResponse = await fetch(`${EASYSHIP_API_BASE}/shipments/rates/`, {
+    const ratesResponse = await fetch(`${EASYSHIP_API_BASE}/shipments/rates`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${EASYSHIP_API_KEY}`,
