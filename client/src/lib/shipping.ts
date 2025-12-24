@@ -1,6 +1,6 @@
 import { CartItem } from "@shared/schema";
 
-// Shipping rates per provider per region
+// Shipping rates per provider per region (for single-provider orders)
 // Format: Provider -> Region -> Rate (USD)
 const SHIPPING_RATES: Record<string, Record<string, number>> = {
   'printify': {
@@ -96,12 +96,24 @@ const COUNTRY_TO_REGION: Record<string, string> = {
   'Fiji': 'oceania',
 };
 
+// Detect if order has items from multiple providers
+export function isMixedProviderOrder(items: CartItem[]): boolean {
+  const providers = new Set(items.map(item => item.provider));
+  return providers.size > 1;
+}
+
+// Get unique providers in cart
+export function getProvidersInCart(items: CartItem[]): string[] {
+  const providers = new Set(items.map(item => item.provider));
+  return Array.from(providers);
+}
+
 // Get region from country
 function getRegion(country: string): string {
   return COUNTRY_TO_REGION[country] || 'europe'; // Default to Europe for unknown countries
 }
 
-// Get shipping rate for a provider to a region
+// Get shipping rate for a provider to a region (single provider order)
 export function getShippingRateByRegion(provider: string, region: string): number {
   return SHIPPING_RATES[provider]?.[region] ?? SHIPPING_RATES[provider]?.['europe'] ?? 12.99;
 }
@@ -113,25 +125,42 @@ export function getProviderShipping(provider: string, country: string): number {
 }
 
 // Calculate total shipping for cart items based on destination country
-export function calculateTotalShipping(items: CartItem[], country: string = 'Nigeria'): number {
-  const providerShipping = new Map<string, number>();
+export function calculateTotalShipping(items: CartItem[], country: string = 'Nigeria', mixedProviderRate?: number): number {
+  // If mixed provider and we have a Shippo rate, use it once
+  if (isMixedProviderOrder(items) && mixedProviderRate !== undefined) {
+    return mixedProviderRate;
+  }
 
-  // Calculate shipping per provider (charged once per provider, not per item)
+  // Single provider - use native rates (charged once per provider)
+  const providerShipping = new Map<string, number>();
   items.forEach(item => {
     if (!providerShipping.has(item.provider)) {
       providerShipping.set(item.provider, getProviderShipping(item.provider, country));
     }
   });
 
-  // Sum all provider shipping costs
   return Array.from(providerShipping.values()).reduce((sum, cost) => sum + cost, 0);
 }
 
 // Get shipping breakdown by provider with location awareness
-export function getShippingBreakdown(items: CartItem[], country: string = 'Nigeria'): Array<{ provider: string; cost: number; region: string }> {
-  const breakdown = new Map<string, number>();
+export function getShippingBreakdown(
+  items: CartItem[], 
+  country: string = 'Nigeria',
+  mixedProviderRate?: number
+): Array<{ provider: string; cost: number; region: string }> {
   const region = getRegion(country);
 
+  // Mixed provider order - show Shippo rate
+  if (isMixedProviderOrder(items) && mixedProviderRate !== undefined) {
+    return [{
+      provider: 'Multi-Provider (Shippo)',
+      cost: mixedProviderRate,
+      region: region === 'NG' ? 'Nigeria (Domestic)' : region.charAt(0).toUpperCase() + region.slice(1),
+    }];
+  }
+
+  // Single provider - show individual rates
+  const breakdown = new Map<string, number>();
   items.forEach(item => {
     if (!breakdown.has(item.provider)) {
       breakdown.set(item.provider, getProviderShipping(item.provider, country));
@@ -146,20 +175,26 @@ export function getShippingBreakdown(items: CartItem[], country: string = 'Niger
 }
 
 // Get detailed shipping info (for display purposes)
-export function getShippingInfo(items: CartItem[], country: string = 'Nigeria'): {
+export function getShippingInfo(
+  items: CartItem[], 
+  country: string = 'Nigeria',
+  mixedProviderRate?: number
+): {
   total: number;
   breakdown: Array<{ provider: string; cost: number; region: string }>;
   region: string;
   isDomestic: boolean;
+  isMixed: boolean;
 } {
   const region = getRegion(country);
-  const breakdown = getShippingBreakdown(items, country);
-  const total = calculateTotalShipping(items, country);
+  const breakdown = getShippingBreakdown(items, country, mixedProviderRate);
+  const total = calculateTotalShipping(items, country, mixedProviderRate);
 
   return {
     total,
     breakdown,
     region,
     isDomestic: region === 'NG',
+    isMixed: isMixedProviderOrder(items),
   };
 }

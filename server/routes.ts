@@ -2,9 +2,10 @@ import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
-import { subscribeSchema, paystackVerifySchema, type Product } from "@shared/schema";
+import { subscribeSchema, paystackVerifySchema, type Product, type CartItem } from "@shared/schema";
 import { getUncachableSendGridClient } from "./sendgrid";
 import { getMappedImages } from "./imageMapping";
+import { getAverageShippoRate } from "./shippo";
 import path from 'path';
 import fs from 'fs';
 
@@ -801,6 +802,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Currency rates endpoint (using exchangerate-api.com)
+  // Get shipping rates (Shippo for mixed providers, native for single provider)
+  app.post("/api/shipping-rates", async (req, res) => {
+    try {
+      const { items, country, name, address, city, state, postalCode } = req.body;
+
+      if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ error: "Items required" });
+      }
+
+      // Check if mixed provider order
+      const providers = new Set(items.map((item: CartItem) => item.provider));
+      const isMixedProvider = providers.size > 1;
+
+      if (isMixedProvider) {
+        // Use Shippo for mixed provider orders
+        if (!name || !address || !city || !state || !country) {
+          return res.status(400).json({ 
+            error: "Complete shipping info required for rate calculation",
+            rate: null
+          });
+        }
+
+        const shippoRate = await getAverageShippoRate(
+          name,
+          address,
+          city,
+          state,
+          country,
+          postalCode
+        );
+
+        return res.json({
+          shipping: shippoRate || 12.99, // Fallback if Shippo fails
+          provider: 'shippo',
+          isMixed: true
+        });
+      } else {
+        // Single provider - use hardcoded rates (Printify, Printful, or ShineOn)
+        // This is handled client-side for single provider
+        return res.json({
+          shipping: null,
+          provider: Array.from(providers)[0],
+          isMixed: false
+        });
+      }
+    } catch (error) {
+      console.error('Shipping rates error:', error);
+      res.status(500).json({ error: 'Failed to calculate shipping' });
+    }
+  });
+
   app.get("/api/currency-rates", async (_req, res) => {
     try {
       const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
