@@ -5,7 +5,7 @@ import { z } from "zod";
 import { subscribeSchema, paystackVerifySchema, type Product, type CartItem } from "@shared/schema";
 import { getUncachableSendGridClient } from "./sendgrid";
 import { getMappedImages } from "./imageMapping";
-import { getAverageShippoRate } from "./shippo";
+import { getAverageEasyshipRate } from "./easyship";
 import path from 'path';
 import fs from 'fs';
 
@@ -801,8 +801,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(200).send('OK');
   });
 
-  // Currency rates endpoint (using exchangerate-api.com)
-  // Get shipping rates (Shippo for mixed providers, native for single provider)
+  // Get shipping rates (Easyship for mixed providers, native for single provider)
   app.post("/api/shipping-rates", async (req, res) => {
     try {
       const { items, country, name, address, city, state, postalCode } = req.body;
@@ -816,7 +815,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isMixedProvider = providers.size > 1;
 
       if (isMixedProvider) {
-        // Use Shippo for mixed provider orders
+        // Use Easyship for mixed provider orders
         if (!name || !address || !city || !state || !country) {
           return res.status(400).json({ 
             error: "Complete shipping info required for rate calculation",
@@ -824,7 +823,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const shippoRate = await getAverageShippoRate(
+        const easyshipRate = await getAverageEasyshipRate(
           name,
           address,
           city,
@@ -834,8 +833,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
 
         return res.json({
-          shipping: shippoRate || 12.99, // Fallback if Shippo fails
-          provider: 'shippo',
+          shipping: easyshipRate || 14.99, // Fallback if Easyship fails
+          provider: 'easyship',
           isMixed: true
         });
       } else {
@@ -852,6 +851,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: 'Failed to calculate shipping' });
     }
   });
+
+  // Currency rates endpoint (using exchangerate-api.com)
+
 
   app.get("/api/currency-rates", async (_req, res) => {
     try {

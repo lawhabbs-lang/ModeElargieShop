@@ -150,10 +150,10 @@ export function getShippingBreakdown(
 ): Array<{ provider: string; cost: number; region: string }> {
   const region = getRegion(country);
 
-  // Mixed provider order - show Shippo rate
+  // Mixed provider order - show Easyship rate
   if (isMixedProviderOrder(items) && mixedProviderRate !== undefined) {
     return [{
-      provider: 'Multi-Provider (Shippo)',
+      provider: 'Multi-Provider (Easyship)',
       cost: mixedProviderRate,
       region: region === 'NG' ? 'Nigeria (Domestic)' : region.charAt(0).toUpperCase() + region.slice(1),
     }];
