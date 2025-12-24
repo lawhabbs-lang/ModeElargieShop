@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useShippingRates } from "@/hooks/useShippingRates";
 import { useLocation } from "wouter";
 import { Loader2, CreditCard, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -179,9 +180,27 @@ export default function CheckoutPage() {
     queryKey: ['/api/currency-rates'],
   });
 
+  const country = form.watch('country') || 'Nigeria';
+  const name = form.watch('name');
+  const address = form.watch('address');
+  const city = form.watch('city');
+  const state = form.watch('state');
+  const postalCode = form.watch('postalCode');
+
+  // Fetch Easyship rates for mixed-provider orders
+  const { rate: mixedProviderRate, loading: shippingLoading } = useShippingRates(
+    cartItems,
+    country,
+    name,
+    address,
+    city,
+    state,
+    postalCode
+  );
+
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shippingCost = calculateTotalShipping(cartItems, form.watch('country') || 'Nigeria');
-  const shippingBreakdown = getShippingBreakdown(cartItems, form.watch('country') || 'Nigeria');
+  const shippingCost = calculateTotalShipping(cartItems, country, mixedProviderRate || undefined);
+  const shippingBreakdown = getShippingBreakdown(cartItems, country, mixedProviderRate || undefined);
   const total = subtotal + shippingCost;
 
   // Currency conversion using live rates with fallback

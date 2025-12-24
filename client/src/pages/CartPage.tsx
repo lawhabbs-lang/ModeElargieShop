@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { cartStorage } from "@/lib/cart";
 import { CartItem } from "@shared/schema";
 import { Button } from "@/components/ui/button";
+import { useShippingRates } from "@/hooks/useShippingRates";
 import { Trash2, Plus, Minus } from "lucide-react";
 import { calculateTotalShipping, getShippingBreakdown } from "@/lib/shipping";
 
@@ -20,6 +21,16 @@ export default function CartPage() {
     window.addEventListener('cartUpdated', handleCartUpdate);
     return () => window.removeEventListener('cartUpdated', handleCartUpdate);
   }, []);
+
+  // For cart page, we use a default address since it's not a full checkout
+  const { rate: mixedProviderRate } = useShippingRates(
+    cartItems,
+    country,
+    'Customer',
+    'Shipping Address',
+    country,
+    country
+  );
 
   const updateQuantity = (productId: string, variantId: string, delta: number) => {
     const item = cartItems.find(i => i.productId === productId && i.variantId === variantId);
@@ -40,8 +51,8 @@ export default function CartPage() {
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shippingCost = calculateTotalShipping(cartItems, country);
-  const shippingBreakdown = getShippingBreakdown(cartItems, country);
+  const shippingCost = calculateTotalShipping(cartItems, country, mixedProviderRate || undefined);
+  const shippingBreakdown = getShippingBreakdown(cartItems, country, mixedProviderRate || undefined);
   const total = subtotal + shippingCost;
 
   if (cartItems.length === 0) {
