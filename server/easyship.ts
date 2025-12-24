@@ -4,7 +4,8 @@
  * Handles 250+ global couriers with automated customs/duty calculations
  */
 
-const EASYSHIP_API_KEY = process.env.EASYSHIP_API_KEY;
+// Use production token by default (switch to EASYSHIP_SANDBOX_TOKEN for testing)
+const EASYSHIP_API_KEY = process.env.EASYSHIP_PROD_TOKEN || process.env.EASYSHIP_SANDBOX_TOKEN;
 const EASYSHIP_API_BASE = 'https://api.easyship.com/v2';
 
 interface EasyshipAddress {
