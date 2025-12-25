@@ -114,6 +114,7 @@ export default function CheckoutPage() {
         setIsNigerian(true);
         setSelectedCurrency('NGN');
         setDetectedCountry('Nigeria');
+        form.setValue('country', 'Nigeria');
       }
     };
     
@@ -203,6 +204,14 @@ export default function CheckoutPage() {
     if (country && country !== detectedCountry) {
       setDetectedCountry(country);
       setIsNigerian(country === 'Nigeria');
+      
+      // Update currency automatically when country changes
+      const countryCode = Object.keys(COUNTRY_CURRENCY_MAP).find(
+        key => COUNTRY_CURRENCY_MAP[key].country === country
+      );
+      if (countryCode) {
+        setSelectedCurrency(COUNTRY_CURRENCY_MAP[countryCode].currency);
+      }
     }
   }, [country, detectedCountry]);
 

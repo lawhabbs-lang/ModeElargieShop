@@ -6,63 +6,25 @@
 
 // Use production token by default (switch to EASYSHIP_SANDBOX_TOKEN for testing)
 const EASYSHIP_API_KEY = process.env.EASYSHIP_PROD_TOKEN || process.env.EASYSHIP_SANDBOX_TOKEN;
-const EASYSHIP_API_BASE = 'https://api.easyship.com/v2';
+const EASYSHIP_API_BASE = 'https://api.easyship.com/rate/v1';
 
 interface EasyshipAddress {
-  name: string;
-  line1: string;
+  line_1: string;
   city: string;
   state: string;
   postal_code: string;
   country_alpha2: string;
-  phone?: string;
-  email?: string;
 }
 
-interface EasyshipParcel {
-  weight: number;
-  dimension: {
-    height: number;
-    width: number;
-    length: number;
-  };
-  items: Array<{
-    quantity: number;
-    description: string;
+interface EasyshipRateResponse {
+  rates: Array<{
+    courier_id: string;
+    courier_name: string;
+    total_charge: number;
+    min_delivery_time: number;
+    max_delivery_time: number;
+    currency: string;
   }>;
-}
-
-interface EasyshipCourier {
-  courier_id: string;
-  courier_name: string;
-  full_name: string;
-  service_type: string;
-  shipping_price: number;
-  estimated_duration: string;
-}
-
-interface EasyshipRates {
-  couriers: EasyshipCourier[];
-}
-
-/**
- * Get default parcel for typical POD items
- */
-function getDefaultParcel(): EasyshipParcel {
-  return {
-    weight: 0.68, // ~1.5 lbs in kg
-    dimension: {
-      height: 7.62,  // 3 inches in cm
-      width: 22.86,  // 9 inches in cm
-      length: 30.48, // 12 inches in cm
-    },
-    items: [
-      {
-        quantity: 1,
-        description: 'Merchandise',
-      },
-    ],
-  };
 }
 
 /**
@@ -130,10 +92,29 @@ function getCountryCode(country: string): string {
 }
 
 /**
+ * Get default parcel for typical POD items
+ */
+function getDefaultParcel() {
+  return {
+    items: [
+      {
+        quantity: 1,
+        dimensions: {
+          height: 8,
+          width: 23,
+          length: 31,
+        },
+        description: 'Apparel Merchandise',
+        actual_weight: 0.7,
+      },
+    ],
+  };
+}
+
+/**
  * Format address for Easyship API
  */
 function formatEasyshipAddress(
-  name: string,
   address: string,
   city: string,
   state: string,
@@ -141,10 +122,9 @@ function formatEasyshipAddress(
   postalCode?: string
 ): EasyshipAddress {
   return {
-    name,
-    line1: address,
+    line_1: address,
     city,
-    state: state || city, // Fallback to city if state not provided
+    state: state || city,
     postal_code: postalCode || '00000',
     country_alpha2: getCountryCode(country),
   };
@@ -152,7 +132,6 @@ function formatEasyshipAddress(
 
 /**
  * Get shipping rates from Easyship
- * Returns available couriers with pricing
  */
 export async function getEasyshipRates(
   recipientName: string,
@@ -161,7 +140,7 @@ export async function getEasyshipRates(
   recipientState: string,
   recipientCountry: string,
   recipientPostalCode?: string
-): Promise<EasyshipCourier[] | null> {
+): Promise<any[] | null> {
   if (!EASYSHIP_API_KEY) {
     console.warn('EASYSHIP_API_KEY not set, returning null rates');
     return null;
@@ -169,7 +148,6 @@ export async function getEasyshipRates(
 
   try {
     const toAddress = formatEasyshipAddress(
-      recipientName,
       recipientAddress,
       recipientCity,
       recipientState,
@@ -178,8 +156,7 @@ export async function getEasyshipRates(
     );
 
     const fromAddress: EasyshipAddress = {
-      name: 'MODE ÉLARGIE',
-      line1: '1 Warehouse St',
+      line_1: '1 Warehouse St',
       city: 'Lagos',
       state: 'Lagos',
       postal_code: '100001',
@@ -188,36 +165,39 @@ export async function getEasyshipRates(
 
     const parcel = getDefaultParcel();
 
-    // Create shipment and get rates
-    const ratesResponse = await fetch(`${EASYSHIP_API_BASE}/shipments/rates`, {
+    const response = await fetch(`${EASYSHIP_API_BASE}/rates`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${EASYSHIP_API_KEY}`,
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
       },
       body: JSON.stringify({
         origin_address: fromAddress,
         destination_address: toAddress,
-        parcels: [parcel],
-        incoterms: 'DDU', // Duty owed by recipient (transparent for customers)
-        insurance: {
-          is_insured: false,
-        },
+        incoterms: 'DDU',
+        insurance: { is_insured: false },
         courier_selection: {
-          apply_shipping_rules: true,
-          allow_courier_fallback: true,
+          apply_shipping_rules: true
         },
+        shipping_settings: {
+          units: {
+            weight: 'kg',
+            dimensions: 'cm'
+          }
+        },
+        parcels: [parcel],
       }),
     });
 
-    if (!ratesResponse.ok) {
-      const error = await ratesResponse.json();
-      console.error('Easyship API error:', error);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Easyship API error:', response.status, errorText);
       return null;
     }
 
-    const data: EasyshipRates = await ratesResponse.json();
-    return data.couriers || [];
+    const data: EasyshipRateResponse = await response.json();
+    return data.rates || [];
   } catch (error) {
     console.error('Error getting Easyship rates:', error);
     return null;
@@ -225,40 +205,7 @@ export async function getEasyshipRates(
 }
 
 /**
- * Get cheapest rate from Easyship
- */
-export async function getCheapestEasyshipRate(
-  recipientName: string,
-  recipientAddress: string,
-  recipientCity: string,
-  recipientState: string,
-  recipientCountry: string,
-  recipientPostalCode?: string
-): Promise<number | null> {
-  const couriers = await getEasyshipRates(
-    recipientName,
-    recipientAddress,
-    recipientCity,
-    recipientState,
-    recipientCountry,
-    recipientPostalCode
-  );
-
-  if (!couriers || couriers.length === 0) {
-    return null;
-  }
-
-  // Find cheapest courier
-  const cheapest = couriers.reduce((prev, current) =>
-    current.shipping_price < prev.shipping_price ? current : prev
-  );
-
-  return cheapest.shipping_price;
-}
-
-/**
- * Get average rate from Easyship (more reliable for pricing than cheapest)
- * Shows typical cost across available options
+ * Get average rate from Easyship
  */
 export async function getAverageEasyshipRate(
   recipientName: string,
@@ -268,7 +215,7 @@ export async function getAverageEasyshipRate(
   recipientCountry: string,
   recipientPostalCode?: string
 ): Promise<number | null> {
-  const couriers = await getEasyshipRates(
+  const rates = await getEasyshipRates(
     recipientName,
     recipientAddress,
     recipientCity,
@@ -277,25 +224,23 @@ export async function getAverageEasyshipRate(
     recipientPostalCode
   );
 
-  if (!couriers || couriers.length === 0) {
+  if (!rates || rates.length === 0) {
     return null;
   }
 
-  // Calculate average of top couriers (skip outliers)
-  const prices = couriers
-    .map(c => c.shipping_price)
+  const prices = rates
+    .map(r => r.total_charge)
+    .filter(p => typeof p === 'number')
     .sort((a, b) => a - b);
 
-  // Use median to avoid extreme outliers
+  if (prices.length === 0) return null;
+
   const mid = Math.floor(prices.length / 2);
-  if (prices.length % 2 === 0) {
-    return (prices[mid - 1] + prices[mid]) / 2;
-  }
-  return prices[mid];
+  return prices.length % 2 === 0 ? (prices[mid - 1] + prices[mid]) / 2 : prices[mid];
 }
 
 /**
- * Get courier options with prices (for customer display)
+ * Get courier options with prices
  */
 export async function getEasyshipCourierOptions(
   recipientName: string,
@@ -305,7 +250,7 @@ export async function getEasyshipCourierOptions(
   recipientCountry: string,
   recipientPostalCode?: string
 ): Promise<Array<{ name: string; price: number; duration: string }> | null> {
-  const couriers = await getEasyshipRates(
+  const rates = await getEasyshipRates(
     recipientName,
     recipientAddress,
     recipientCity,
@@ -314,13 +259,13 @@ export async function getEasyshipCourierOptions(
     recipientPostalCode
   );
 
-  if (!couriers || couriers.length === 0) {
+  if (!rates || rates.length === 0) {
     return null;
   }
 
-  return couriers.map(c => ({
-    name: c.full_name,
-    price: c.shipping_price,
-    duration: c.estimated_duration,
+  return rates.map(r => ({
+    name: r.courier_name,
+    price: r.total_charge,
+    duration: `${r.min_delivery_time}-${r.max_delivery_time} days`,
   }));
 }
