@@ -96,6 +96,8 @@ export default function CheckoutPage() {
         const countryCode = data.country_code;
         const countryName = data.country_name || 'Unknown';
         
+        console.log('Detected Location:', { countryCode, countryName });
+        
         setDetectedCountry(countryName);
         setIsNigerian(countryCode === 'NG');
         
@@ -110,7 +112,7 @@ export default function CheckoutPage() {
           form.setValue('country', countryName);
         }
       } catch (error) {
-        console.log('Location detection failed, using default');
+        console.error('Location detection failed:', error);
         setIsNigerian(true);
         setSelectedCurrency('NGN');
         setDetectedCountry('Nigeria');
