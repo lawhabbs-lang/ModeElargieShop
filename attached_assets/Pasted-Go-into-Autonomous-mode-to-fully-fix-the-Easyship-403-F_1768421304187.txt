@@ -1,0 +1,16 @@
+Go into Autonomous mode to fully fix the Easyship 403 Forbidden error ("User doesn't have permissions for this request - please check your token scopes") on the /rates endpoint. Use these insights from Easyship docs (developers.easyship.com/reference/authentication & /errors): 403 means token lacks required scopes like "Rates" permission; regenerate token with Rates enabled; use Bearer auth; activate couriers in dashboard (Settings > Couriers > Enable USPS/UPS/DHL for US origin); sandbox vs prod difference (sandbox URLs start with sandbox.api, tokens with sand_).
+
+Steps to execute:
+1. Instruct user to verify scopes: Log in to Easyship dashboard > Integrations > Edit API integration > Enable "Rates" and "Shipments" permissions > Regenerate sandbox token > Update EASYSHIP_SANDBOX_TOKEN in Replit Secrets.
+2. Check if couriers are activated (prerequisite for API access) — if not, instruct to enable.
+3. Refactor easyship.ts: 
+   - Use sandbox URL for testing: 'https://sandbox.api.easyship.com/v2/rates' (switch to prod later).
+   - Update origin to US: fromAddress = { line_1: '4421 Atlantic Ave', city: 'Fayetteville', state: 'NC', postal_code: '28306', country_alpha2: 'US' };
+   - Add error logging: In fetch, if (!response.ok) { const errorData = await response.json(); console.error('Easyship detailed error:', errorData); }
+   - Use EASYSHIP_SANDBOX_TOKEN explicitly for testing.
+4. Add manual test: Provide cURL command for shell: curl -H "Authorization: Bearer $EASYSHIP_SANDBOX_TOKEN" -H "Content-Type: application/json" -X POST https://sandbox.api.easyship.com/v2/rates -d '{"origin_address": {"country_alpha2": "US"}, "destination_address": {"country_alpha2": "NG"}, "parcels": [{"total_actual_weight": 1}]}'
+5. Integrate fully: Ensure getEasyshipRates works from checkout (pass customer address from frontend); add create-shipment function post-payment (from Paystack/Flutterwave verify); return rates to frontend for display.
+6. Test end-to-end: Simulate order, fetch rates, create shipment in sandbox (no real charge).
+7. If still 403, check token in JWT decoder for "scp" claim (should include rates); if missing, regenerate.
+
+Output: Updated easyship.ts code, success confirmation, and any user instructions.

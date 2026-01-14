@@ -4,9 +4,9 @@
  * Handles 250+ global couriers with automated customs/duty calculations
  */
 
-// Use production token by default (switch to EASYSHIP_SANDBOX_TOKEN for testing)
-const EASYSHIP_API_KEY = process.env.EASYSHIP_PROD_TOKEN || process.env.EASYSHIP_SANDBOX_TOKEN;
-const EASYSHIP_API_BASE = 'https://api.easyship.com/rate/v1';
+// Use sandbox token for testing
+const EASYSHIP_API_KEY = process.env.EASYSHIP_SANDBOX_TOKEN || process.env.EASYSHIP_PROD_TOKEN;
+const EASYSHIP_API_BASE = 'https://sandbox.api.easyship.com/v2';
 
 interface EasyshipAddress {
   line_1: string;
@@ -96,6 +96,11 @@ function getCountryCode(country: string): string {
  */
 function getDefaultParcel() {
   return {
+    box: {
+      height: 8,
+      width: 23,
+      length: 31,
+    },
     items: [
       {
         quantity: 1,
@@ -142,7 +147,7 @@ export async function getEasyshipRates(
   recipientPostalCode?: string
 ): Promise<any[] | null> {
   if (!EASYSHIP_API_KEY) {
-    console.warn('EASYSHIP_API_KEY not set, returning null rates');
+    console.warn('EASYSHIP_API_KEY (Sandbox or Prod) not set, returning null rates');
     return null;
   }
 
@@ -155,17 +160,18 @@ export async function getEasyshipRates(
       recipientPostalCode
     );
 
+    // US origin address for testing sandbox
     const fromAddress: EasyshipAddress = {
-      line_1: '1 Warehouse St',
-      city: 'Lagos',
-      state: 'Lagos',
-      postal_code: '100001',
-      country_alpha2: 'NG',
+      line_1: '4421 Atlantic Ave',
+      city: 'Fayetteville',
+      state: 'NC',
+      postal_code: '28306',
+      country_alpha2: 'US',
     };
 
     const parcel = getDefaultParcel();
 
-    const response = await fetch('https://api.easyship.com/v2/rates', {
+    const response = await fetch(`${EASYSHIP_API_BASE}/rates`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${EASYSHIP_API_KEY}`,
@@ -190,8 +196,8 @@ export async function getEasyshipRates(
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Easyship API error:', response.status, errorText);
+      const errorData = await response.json();
+      console.error('Easyship detailed error:', JSON.stringify(errorData, null, 2));
       return null;
     }
 
