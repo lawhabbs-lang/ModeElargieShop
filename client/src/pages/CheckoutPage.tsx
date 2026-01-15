@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { checkoutSchema, type CheckoutInfo, type CurrencyRates } from "@shared/schema";
@@ -22,12 +22,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { useShippingRates } from "@/hooks/useShippingRates";
 import { useLocation } from "wouter";
-import { Loader2, CreditCard, Zap } from "lucide-react";
+import { Loader2, CreditCard, Zap, Check, ChevronsUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { calculateTotalShipping, getShippingBreakdown } from "@/lib/shipping";
+import { calculateTotalShipping, getShippingBreakdown, COUNTRY_TO_REGION } from "@/lib/shipping";
+import { cn } from "@/lib/utils";
+
+// Get all unique countries from shipping regions
+const ALL_COUNTRIES = Object.keys(COUNTRY_TO_REGION).sort();
 
 declare global {
   interface Window {
@@ -634,11 +651,59 @@ export default function CheckoutPage() {
                   control={form.control}
                   name="country"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel>Country <Badge variant="outline" className="ml-2 text-xs">Auto-Detected</Badge></FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-country" placeholder={detectedCountry || "Your country"} />
-                      </FormControl>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                "w-full justify-between font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                              data-testid="button-country-select"
+                            >
+                              {field.value
+                                ? ALL_COUNTRIES.find(
+                                    (country) => country === field.value
+                                  )
+                                : "Select country"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                          <Command>
+                            <CommandInput placeholder="Search country..." className="h-9" />
+                            <CommandList>
+                              <CommandEmpty>No country found.</CommandEmpty>
+                              <CommandGroup>
+                                {ALL_COUNTRIES.map((country) => (
+                                  <CommandItem
+                                    value={country}
+                                    key={country}
+                                    onSelect={() => {
+                                      form.setValue("country", country);
+                                    }}
+                                  >
+                                    {country}
+                                    <Check
+                                      className={cn(
+                                        "ml-auto h-4 w-4",
+                                        country === field.value
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Based on your IP location. You can change this if needed.</p>
                       <FormMessage />
                     </FormItem>

@@ -108,6 +108,9 @@ export function getProvidersInCart(items: CartItem[]): string[] {
   return Array.from(providers);
 }
 
+// Export mapping for frontend select
+export { COUNTRY_TO_REGION };
+
 // Get region from country
 function getRegion(country: string): string {
   return COUNTRY_TO_REGION[country] || 'europe'; // Default to Europe for unknown countries
