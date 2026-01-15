@@ -9,6 +9,8 @@ import { ChevronRight } from "lucide-react";
 import { SiAdidas } from "react-icons/si";
 import { Button } from "./ui/button";
 
+import { ReviewsSection } from "./ReviewsSection";
+
 export default function Homepage() {
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -90,6 +92,8 @@ export default function Homepage() {
           </Link>
         </div>
       </section>
+
+      <ReviewsSection />
 
       <EmailSubscribeModal />
     </div>

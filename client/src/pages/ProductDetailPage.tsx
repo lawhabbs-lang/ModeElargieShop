@@ -14,6 +14,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
+import { ReviewsSection } from "@/components/ReviewsSection";
+
 export default function ProductDetailPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
@@ -477,6 +479,10 @@ export default function ProductDetailPage() {
               </AccordionItem>
             </Accordion>
           </div>
+        </div>
+
+        <div className="mt-20">
+          <ReviewsSection />
         </div>
       </div>
     </div>
