@@ -146,6 +146,18 @@ export async function getEasyshipRates(
   recipientCountry: string,
   recipientPostalCode?: string
 ): Promise<any[] | null> {
+  // Nigeria local shipping uses a fixed rate to avoid API latency and permission issues
+  if (recipientCountry === 'Nigeria') {
+    return [{
+      courier_id: 'local_ng',
+      courier_name: 'Standard Local Shipping (NG)',
+      total_charge: 10.00, // USD equivalent for fixed rate
+      min_delivery_time: 2,
+      max_delivery_time: 5,
+      currency: 'USD'
+    }];
+  }
+
   if (!EASYSHIP_API_KEY) {
     console.warn('EASYSHIP_API_KEY (Sandbox or Prod) not set, returning null rates');
     return null;
