@@ -49,7 +49,10 @@ function extractColorOptionType(variantTitle: string): string | undefined {
   return undefined;
 }
 
+import { optimizeImage } from "./imageOptimizer";
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/optimize-image", optimizeImage);
 
   // Enable JSON body parsing (added early)
   app.use(express.json());

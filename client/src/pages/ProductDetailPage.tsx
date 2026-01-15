@@ -66,9 +66,13 @@ export default function ProductDetailPage() {
   });
 
   // Use variant-specific images if available, otherwise product images
-  const displayImages = selectedVariant?.images && selectedVariant.images.length > 0 
+  const displayImages = (selectedVariant?.images && selectedVariant.images.length > 0 
     ? selectedVariant.images 
-    : product?.images || [];
+    : product?.images || []).map(url => 
+      url.startsWith('http') 
+        ? `/api/optimize-image?url=${encodeURIComponent(url)}&w=800&q=80` 
+        : url
+    );
 
   // Get available sizes for selected color
   const availableSizesForColor = selectedColor && sizes.length > 0

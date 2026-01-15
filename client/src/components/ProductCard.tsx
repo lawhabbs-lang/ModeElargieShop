@@ -14,6 +14,9 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const mainImage = product.images[0] || "/placeholder-product.jpg";
+  const optimizedImage = mainImage.startsWith('http') 
+    ? `/api/optimize-image?url=${encodeURIComponent(mainImage)}&w=400&q=75`
+    : mainImage;
   const defaultVariant = product.variants[0];
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -65,7 +68,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden bg-muted flex-shrink-0">
         <img
-          src={mainImage}
+          src={optimizedImage}
           alt={product.title}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           data-testid={`img-product-${product.id}`}
