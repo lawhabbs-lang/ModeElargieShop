@@ -56,6 +56,23 @@ export const productSchema = z.object({
 
 export type Product = z.infer<typeof productSchema>;
 
+// Reviews schema
+export const reviewSchema = z.object({
+  id: z.string(),
+  productId: z.string().optional(), // If null, it's a general store review
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email().optional(),
+  rating: z.number().min(1).max(5),
+  text: z.string().min(10, "Review must be at least 10 characters"),
+  date: z.string(),
+  approved: z.boolean().default(false),
+});
+
+export const insertReviewSchema = reviewSchema.omit({ id: true, date: true, approved: true });
+
+export type Review = z.infer<typeof reviewSchema>;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+
 // Cart item schema
 export const cartItemSchema = z.object({
   productId: z.string(),

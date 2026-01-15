@@ -50,9 +50,32 @@ function extractColorOptionType(variantTitle: string): string | undefined {
 }
 
 import { optimizeImage } from "./imageOptimizer";
+import { storage } from "./storage";
+import { insertReviewSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/optimize-image", optimizeImage);
+
+  app.get("/api/reviews", async (req, res) => {
+    const productId = req.query.productId as string;
+    const reviews = await storage.getReviews(productId);
+    res.json(reviews);
+  });
+
+  app.post("/api/reviews", async (req, res) => {
+    try {
+      const validatedData = insertReviewSchema.parse(req.body);
+      const newReview = await storage.createReview({
+        ...validatedData,
+        id: Math.random().toString(36).substr(2, 9),
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        approved: true, // Auto-approve for now as requested for simplicity
+      });
+      res.json(newReview);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
 
   // Enable JSON body parsing (added early)
   app.use(express.json());
