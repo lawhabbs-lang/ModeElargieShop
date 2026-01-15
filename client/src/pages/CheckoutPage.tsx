@@ -917,18 +917,15 @@ export default function CheckoutPage() {
                   <span data-testid="text-checkout-subtotal">${subtotal.toFixed(2)}</span>
                 </div>
 
-                {/* Shipping Breakdown */}
+                {/* Shipping Breakdown - Simplified for Order Summary */}
                 <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md mt-3">
-                  <div className="text-sm font-medium mb-2">Shipping by Source to {form.watch('country') || 'Nigeria'}:</div>
+                  <div className="text-sm font-medium mb-2">Shipping Details:</div>
                   {shippingBreakdown.map(({ provider, cost }) => (
                     <div key={provider} className="flex justify-between text-sm text-muted-foreground mb-1">
                       <span>{provider}</span>
                       <span>${cost.toFixed(2)}</span>
                     </div>
                   ))}
-                  <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                    Shipping updates as you change your destination
-                  </p>
                 </div>
 
                 <div className="flex justify-between">
