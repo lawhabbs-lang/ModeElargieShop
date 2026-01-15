@@ -12,13 +12,13 @@ const reviews = [
     name: "Temi O.",
     date: "Jan 12, 2026",
     rating: 5,
-    text: "This is a rare find – the Crewneck is fire. Only downside is delivery takes a week, but they clearly state that in the policy so no complaints. a rare find the only issue is it takes week for them to deliver which to be honest they did put in their policy! would definitely get more !"
+    text: "This is a rare find – the Crewneck is fire. Only downside is delivery takes a week, but they clearly state that in the policy so no complaints. would definitely get more !"
   },
   {
     name: "Jordan M.",
     date: "Jan 14, 2026",
     rating: 5,
-    text: "The fit on the oversized hoodie is actually perfect. Usually these things are too boxy but this one hits just right. Print hasn't faded after 3 washes either. High key the best vibe."
+    text: "The hoodies are perfect. Usually these things are too boxy but this one hits just right. Print hasn't faded after wash either."
   }
 ];
 
@@ -30,9 +30,6 @@ export function ReviewsSection() {
           <h2 className="font-serif text-3xl md:text-4xl font-bold mb-4">
             What Our Customers Are Saying
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Real feedback from our community
-          </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
