@@ -917,7 +917,7 @@ export default function CheckoutPage() {
                   <span data-testid="text-checkout-subtotal">${subtotal.toFixed(2)}</span>
                 </div>
 
-                {/* Shipping Breakdown - Simplified for Order Summary */}
+                {/* Shipping Details - Simple list only */}
                 <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md mt-3">
                   <div className="text-sm font-medium mb-2">Shipping Details:</div>
                   {shippingBreakdown.map(({ provider, cost }) => (
@@ -926,11 +926,6 @@ export default function CheckoutPage() {
                       <span>${cost.toFixed(2)}</span>
                     </div>
                   ))}
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span>${shippingCost.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between text-lg font-bold">
