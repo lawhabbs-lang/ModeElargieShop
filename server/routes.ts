@@ -86,9 +86,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     process.env.FLW_SECRET_KEY || ''
   );
 
-  // Serve Google Site Verification
+  // Serve Google Site Verification (File Method)
   app.get('/google252d6fe75532a4c4.html', (req, res) => {
     res.set('Content-Type', 'text/html');
+    res.send('google-site-verification: google252d6fe75532a4c4.html');
+  });
+
+  // Serve Google Site Verification Alternate (Root Path)
+  app.get('/google-site-verification', (req, res) => {
     res.send('google-site-verification: google252d6fe75532a4c4.html');
   });
 
