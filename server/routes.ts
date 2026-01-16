@@ -82,7 +82,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Flutterwave initialization
   const flw = new Flutterwave(
-    process.env.FLW_PUBLIC_KEY || '',
+    process.env.VITE_FLW_PUBLIC_KEY || process.env.FLW_PUBLIC_KEY || '',
     process.env.FLW_SECRET_KEY || ''
   );
 
