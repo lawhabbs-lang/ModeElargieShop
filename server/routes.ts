@@ -86,9 +86,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     process.env.FLW_SECRET_KEY || ''
   );
 
-  // Test endpoint
-  app.get("/api/test", (_req, res) => {
-    res.json({ message: "Backend running" });
+  // Serve Google Site Verification
+  app.get('/google252d6fe75532a4c4.html', (req, res) => {
+    res.set('Content-Type', 'text/html');
+    res.send('google-site-verification: google252d6fe75532a4c4.html');
   });
   // Serve Apple Pay verification file (bulletproof for Replit)
   app.get('/.well-known/apple-developer-merchantid-domain-association', (req, res) => {
