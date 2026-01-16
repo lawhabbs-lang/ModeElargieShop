@@ -7,6 +7,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -233,6 +234,52 @@ export default function CheckoutPage() {
       }
     }
   }, [country, detectedCountry]);
+
+  // Debounced address search for autocomplete
+  const [addressSuggestions, setAddressSuggestions] = useState<any[]>([]);
+  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
+
+  const searchAddress = async (query: string) => {
+    if (query.length < 5) {
+      setAddressSuggestions([]);
+      return;
+    }
+
+    setIsSearchingAddress(true);
+    try {
+      // Use photon.komoot.io for free, no-key address autocomplete
+      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`);
+      const data = await response.json();
+      setAddressSuggestions(data.features || []);
+    } catch (error) {
+      console.error('Address search failed:', error);
+    } finally {
+      setIsSearchingAddress(false);
+    }
+  };
+
+  const handleAddressSelect = (feature: any) => {
+    const props = feature.properties;
+    const addr = [props.name, props.street].filter(Boolean).join(' ');
+    form.setValue('address', addr);
+    form.setValue('city', props.city || props.town || props.village || '');
+    form.setValue('state', props.state || '');
+    form.setValue('postalCode', props.postcode || '');
+    
+    // Match country
+    const countryName = props.country;
+    if (countryName) {
+      const matchedCountry = ALL_COUNTRIES.find(c => 
+        c.toLowerCase() === countryName.toLowerCase() || 
+        countryName.toLowerCase().includes(c.toLowerCase())
+      );
+      if (matchedCountry) {
+        form.setValue('country', matchedCountry);
+      }
+    }
+    
+    setAddressSuggestions([]);
+  };
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const shippingCost = calculateTotalShipping(cartItems, country, mixedProviderRate || undefined);
@@ -607,11 +654,49 @@ export default function CheckoutPage() {
                   control={form.control}
                   name="address"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="relative">
                       <FormLabel>Address</FormLabel>
                       <FormControl>
-                        <Input {...field} data-testid="input-address" />
+                        <div className="relative">
+                          <Input 
+                            {...field} 
+                            data-testid="input-address" 
+                            onChange={(e) => {
+                              field.onChange(e);
+                              searchAddress(e.target.value);
+                            }}
+                            placeholder="Start typing your address..."
+                          />
+                          {isSearchingAddress && (
+                            <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                          )}
+                        </div>
                       </FormControl>
+                      {addressSuggestions.length > 0 && (
+                        <Card className="absolute z-50 w-full mt-1 shadow-xl border-primary/20 overflow-hidden">
+                          <div className="py-1">
+                            {addressSuggestions.map((suggestion, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b last:border-0 border-border/50 flex flex-col"
+                                onClick={() => handleAddressSelect(suggestion)}
+                              >
+                                <span className="font-medium text-sm">
+                                  {suggestion.properties.name || suggestion.properties.street}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {[
+                                    suggestion.properties.city || suggestion.properties.town,
+                                    suggestion.properties.state,
+                                    suggestion.properties.country
+                                  ].filter(Boolean).join(', ')}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </Card>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -623,9 +708,9 @@ export default function CheckoutPage() {
                     name="city"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>City</FormLabel>
+                        <FormLabel>City / Town</FormLabel>
                         <FormControl>
-                          <Input {...field} data-testid="input-city" />
+                          <Input {...field} data-testid="input-city" placeholder="City or Town" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
