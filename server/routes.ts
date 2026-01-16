@@ -91,16 +91,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.set('Content-Type', 'text/html');
     res.send('google-site-verification: google252d6fe75532a4c4.html');
   });
+
   // Serve Apple Pay verification file (bulletproof for Replit)
   app.get('/.well-known/apple-developer-merchantid-domain-association', (req, res) => {
-    const __filename = new URL(import.meta.url).pathname;
-    const __dirname = path.dirname(__filename);
-    const filePath = path.join(__dirname, '../.well-known/apple-developer-merchantid-domain-association');
+    const filePath = path.resolve(process.cwd(), 'public/apple-developer-merchantid-domain-association');
     if (fs.existsSync(filePath)) {
       res.set('Content-Type', 'text/plain');
       res.send(fs.readFileSync(filePath, 'utf8'));
     } else {
-      res.status(404).send('File missing—check .well-known folder');
+      res.status(404).send('File missing—check public folder');
     }
   });
   // Fetch Printify products
