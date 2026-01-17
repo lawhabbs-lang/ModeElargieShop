@@ -1,5 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
-import { Product } from "@shared/schema";
+import { useProducts } from "@/contexts/ProductContext";
 import ProductCard from "./ProductCard";
 import { Loader2 } from "lucide-react";
 import { categorizeProduct } from "@/lib/collections";
@@ -9,9 +8,7 @@ interface ProductGridProps {
 }
 
 export default function ProductGrid({ searchQuery = "" }: ProductGridProps) {
-  const { data: products, isLoading, error } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
-  });
+  const { products, isLoading, error } = useProducts();
 
   if (isLoading) {
     return (

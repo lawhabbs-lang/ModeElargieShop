@@ -1,7 +1,6 @@
 import Hero from "./Hero";
 import EmailSubscribeModal from "./EmailSubscribeModal";
-import { useQuery } from "@tanstack/react-query";
-import { Product } from "@shared/schema";
+import { useProducts } from "@/contexts/ProductContext";
 import { collections, categorizeProduct, getProductsByCollection } from "@/lib/collections";
 import ProductCard from "./ProductCard";
 import { Link } from "wouter";
@@ -12,9 +11,7 @@ import { Button } from "./ui/button";
 import { ReviewsSection } from "./ReviewsSection";
 
 export default function Homepage() {
-  const { data: products, isLoading } = useQuery<Product[]>({
-    queryKey: ['/api/products'],
-  });
+  const { products, isLoading } = useProducts();
 
   const categorizedProducts = products?.map(categorizeProduct) || [];
 
