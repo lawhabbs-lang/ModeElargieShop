@@ -107,6 +107,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(404).send('File missing—check public folder');
     }
   });
+
+  // Dynamic Sitemap XML generator
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const baseUrl = `https://${req.get('host')}`;
+      const staticPaths = [
+        '',
+        '/products',
+        '/collections',
+        '/cart',
+        '/terms',
+        '/shipping-policy'
+      ];
+
+      // Get all collection IDs
+      const collectionIds = [
+        'adidas-collection',
+        'high-fashion-jerseys',
+        'the-mode-collection',
+        'y2k-retro-sweatpants',
+        'croissant-collection',
+        'shoe-collection',
+        'jewelry-collection',
+        'hoodies-sweats'
+      ];
+
+      // Fetch products to include in sitemap
+      // Note: We use the internal API route or direct storage if possible.
+      // For now, we'll generate based on what we know.
+      let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+
+      // Add static paths
+      staticPaths.forEach(p => {
+        xml += `  <url>\n    <loc>${baseUrl}${p}</loc>\n    <changefreq>daily</changefreq>\n    <priority>${p === '' ? '1.0' : '0.8'}</priority>\n  </url>\n`;
+      });
+
+      // Add collection paths
+      collectionIds.forEach(id => {
+        xml += `  <url>\n    <loc>${baseUrl}/collections/${id}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+      });
+
+      xml += '</urlset>';
+
+      res.set('Content-Type', 'application/xml');
+      res.send(xml);
+    } catch (error) {
+      console.error('Sitemap generation error:', error);
+      res.status(500).send('Error generating sitemap');
+    }
+  });
   // Fetch Printify products
   app.get("/api/printify-products", async (_req, res) => {
     try {
