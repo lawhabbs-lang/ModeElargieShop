@@ -539,10 +539,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Combined products endpoint
   app.get("/api/products", async (_req, res) => {
     try {
+      const apiKeyPrintify = process.env.PRINTIFY_API_KEY;
+      const apiKeyPrintful = process.env.PRINTFUL_API_KEY;
+      const apiKeyShineOn = process.env.SHINEON_API_KEY;
+
+      // Internal fetch helper that mimics the public endpoints but avoids HTTP overhead where possible
+      // or at least ensures we call our own routes correctly.
+      // Using full URLs to avoid potential issues with relative paths in different environments
+      const baseUrl = `http://localhost:5000`;
+
       const [printifyRes, printfulRes, shineonRes] = await Promise.allSettled([
-        fetch(`http://localhost:5000/api/printify-products`),
-        fetch(`http://localhost:5000/api/printful-products`),
-        fetch(`http://localhost:5000/api/shineon-products`),
+        fetch(`${baseUrl}/api/printify-products`),
+        fetch(`${baseUrl}/api/printful-products`),
+        fetch(`${baseUrl}/api/shineon-products`),
       ]);
 
       const allProducts: Product[] = [];
@@ -550,16 +559,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
         const data = await printifyRes.value.json();
         if (Array.isArray(data)) allProducts.push(...data);
+      } else if (printifyRes.status === 'rejected') {
+        console.error('Printify fetch rejected:', printifyRes.reason);
       }
 
       if (printfulRes.status === 'fulfilled' && printfulRes.value.ok) {
         const data = await printfulRes.value.json();
         if (Array.isArray(data)) allProducts.push(...data);
+      } else if (printfulRes.status === 'rejected') {
+        console.error('Printful fetch rejected:', printfulRes.reason);
       }
 
       if (shineonRes.status === 'fulfilled' && shineonRes.value.ok) {
         const data = await shineonRes.value.json();
         if (Array.isArray(data)) allProducts.push(...data);
+      } else if (shineonRes.status === 'rejected') {
+        console.error('ShineOn fetch rejected:', shineonRes.reason);
+      }
+
+      // If we got NO products at all, it might be a transient error or missing keys
+      if (allProducts.length === 0) {
+        console.warn('No products fetched from any provider');
       }
 
       res.json(allProducts);
