@@ -9,7 +9,8 @@ export const collectionTypes = [
   'croissant-collection',
   'shoe-collection',
   'jewelry-collection',
-  'hoodies-sweats'
+  'hoodies-sweats',
+  'luxury-watch-brand'
 ] as const;
 
 export const collectionSchema = z.object({

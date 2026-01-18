@@ -95,7 +95,7 @@ export function categorizeProduct(product: Product): Product {
   // Apply override if title matches a key (exact substring)
   for (const [key, newCollection] of Object.entries(overrides)) {
     if (title.includes(key)) {
-      return { ...product, collection: newCollection };
+      return { ...product, collection: newCollection as typeof collectionTypes[number] };
     }
   }
 
@@ -124,24 +124,24 @@ export function categorizeProduct(product: Product): Product {
   // Jewelry Collection
   if (title.includes('necklace') || title.includes('watch') || 
       title.includes('bracelet') || title.includes('jewelry')) {
-    return { ...product, collection: 'jewelry-collection' };
+    return { ...product, collection: 'jewelry-collection' as typeof collectionTypes[number] };
   }
 
   // Hoodies & Sweats (includes Mode Pigment Dyed Sweatpants)
   if (title.includes('hoodie') || title.includes('sweatshirt') || 
       (title.includes('sweatpant') && !title.includes('y2k')) ||
       title.includes('mode pigment')) {
-    return { ...product, collection: 'hoodies-sweats' };
+    return { ...product, collection: 'hoodies-sweats' as typeof collectionTypes[number] };
   }
 
   // The Mode Collection (default for tees, shirts, general clothing)
   if (title.includes('tee') || title.includes('shirt') || 
       title.includes('top') || title.includes('cloth')) {
-    return { ...product, collection: 'the-mode-collection' };
+    return { ...product, collection: 'the-mode-collection' as typeof collectionTypes[number] };
   }
 
   // Default to The Mode Collection for uncategorized items
-  return { ...product, collection: 'the-mode-collection' };
+  return { ...product, collection: 'the-mode-collection' as typeof collectionTypes[number] };
 }
 
 export function getCollectionById(id: string) {
