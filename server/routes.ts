@@ -555,20 +555,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clearTimeout(timeoutId);
 
         const allProducts: Product[] = [];
+        let hasError = false;
 
         if (printifyRes.status === 'fulfilled' && printifyRes.value.ok) {
           const data = await printifyRes.value.json();
           if (Array.isArray(data)) allProducts.push(...data);
+        } else {
+          console.error('Printify fetch failed or timed out');
+          hasError = true;
         }
 
         if (printfulRes.status === 'fulfilled' && printfulRes.value.ok) {
           const data = await printfulRes.value.json();
           if (Array.isArray(data)) allProducts.push(...data);
+        } else {
+          console.error('Printful fetch failed or timed out');
+          hasError = true;
         }
 
         if (shineonRes.status === 'fulfilled' && shineonRes.value.ok) {
           const data = await shineonRes.value.json();
           if (Array.isArray(data)) allProducts.push(...data);
+        } else {
+          console.error('ShineOn fetch failed or timed out');
+          hasError = true;
+        }
+
+        // If we have some products but some failed, we still return what we have
+        // If we have absolutely nothing and there was an error, return 500 to trigger retry
+        if (allProducts.length === 0 && hasError) {
+          return res.status(500).json({ error: 'Failed to fetch products from providers' });
         }
 
         res.json(allProducts);

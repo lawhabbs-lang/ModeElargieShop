@@ -11,22 +11,24 @@ interface ProductContextType {
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export function ProductProvider({ children }: { children: ReactNode }) {
-  const { data: products = [], isLoading, error, refetch } = useQuery<Product[]>({
+  const { data: products = [], isLoading, error, refetch, isFetching } = useQuery<Product[]>({
     queryKey: ['/api/products'],
     staleTime: 1000 * 60 * 5, // 5 minutes cache
     gcTime: 1000 * 60 * 30, // 30 minutes in memory
-    retry: 2,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 
-  // Force a refetch if products are empty but not loading
+  // Force a refetch if products are empty but not loading/fetching
   useEffect(() => {
-    if (!isLoading && products.length === 0 && !error) {
+    if (!isLoading && !isFetching && products.length === 0 && !error) {
+      console.log("Products array empty, triggering background refetch...");
       const timer = setTimeout(() => {
         refetch();
-      }, 2000);
+      }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [isLoading, products.length, error, refetch]);
+  }, [isLoading, isFetching, products.length, error, refetch]);
 
   return (
     <ProductContext.Provider value={{ products, isLoading, error: error as Error | null }}>
