@@ -11,9 +11,44 @@ import { Button } from "./ui/button";
 import { ReviewsSection } from "./ReviewsSection";
 
 export default function Homepage() {
-  const { products, isLoading } = useProducts();
+  const { products, isLoading, error } = useProducts();
+
+  console.log('[Homepage] Render:', { productsCount: products?.length, isLoading, hasError: !!error });
+
+  if (isLoading && (!products || products.length === 0)) {
+    return (
+      <div className="min-h-screen">
+        <Hero />
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="text-center py-12">
+            <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading our exclusive collections...</p>
+          </div>
+        </section>
+        <EmailSubscribeModal />
+      </div>
+    );
+  }
+
+  if (error && (!products || products.length === 0)) {
+    return (
+      <div className="min-h-screen">
+        <Hero />
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="text-center py-12">
+            <p className="text-destructive mb-4 text-lg font-medium">Failed to load products.</p>
+            <Button onClick={() => window.location.reload()} variant="outline">
+              Refresh Page
+            </Button>
+          </div>
+        </section>
+        <EmailSubscribeModal />
+      </div>
+    );
+  }
 
   const categorizedProducts = products?.map(categorizeProduct) || [];
+  const hasProducts = categorizedProducts.length > 0;
 
   return (
     <div className="min-h-screen">
@@ -30,10 +65,10 @@ export default function Homepage() {
           </p>
         </div>
 
-        {isLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading collections...</p>
+        {!hasProducts ? (
+          <div className="text-center py-20 border-2 border-dashed rounded-xl bg-muted/30">
+            <p className="text-muted-foreground text-lg mb-2">No products available right now.</p>
+            <p className="text-muted-foreground text-sm">Our new collection is launching soon. Check back shortly!</p>
           </div>
         ) : (
           <div className="space-y-20">
@@ -70,7 +105,7 @@ export default function Homepage() {
                     {/* Products Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                       {featuredProducts.map(product => (
-                        <ProductCard key={product.id} product={product} />
+                        <ProductCard key={`${product.provider}-${product.id}`} product={product} />
                       ))}
                     </div>
                   </div>

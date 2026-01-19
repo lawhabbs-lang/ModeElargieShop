@@ -15,20 +15,30 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     queryKey: ['/api/products'],
     staleTime: 1000 * 60 * 5, // 5 minutes cache
     gcTime: 1000 * 60 * 30, // 30 minutes in memory
-    retry: 5,
+    retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
   });
+
+  // Log state for debugging
+  useEffect(() => {
+    console.log('[ProductContext] state:', { 
+      productsCount: products.length, 
+      isLoading, 
+      isFetching, 
+      hasError: !!error 
+    });
+  }, [products.length, isLoading, isFetching, error]);
 
   // Force a refetch if products are empty but not loading/fetching
   useEffect(() => {
     if (!isLoading && !isFetching && products.length === 0 && !error) {
-      console.log("Products array empty, triggering immediate refetch...");
+      console.log("[ProductContext] Products array empty, triggering immediate refetch...");
       refetch();
     }
   }, [isLoading, isFetching, products.length, error, refetch]);
 
   return (
-    <ProductContext.Provider value={{ products, isLoading, error: error as Error | null }}>
+    <ProductContext.Provider value={{ products, isLoading: isLoading || (isFetching && products.length === 0), error: error as Error | null }}>
       {children}
     </ProductContext.Provider>
   );
