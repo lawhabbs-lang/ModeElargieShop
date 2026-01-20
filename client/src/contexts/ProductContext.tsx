@@ -13,10 +13,12 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 export function ProductProvider({ children }: { children: ReactNode }) {
   const { data: products = [], isLoading, error, refetch, isFetching } = useQuery<Product[]>({
     queryKey: ['/api/products'],
-    staleTime: 1000 * 60 * 5, // 5 minutes cache
+    staleTime: 0, // Disable stale time to ensure data is always fresh on mount/nav
     gcTime: 1000 * 60 * 30, // 30 minutes in memory
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+    refetchOnMount: "always", // Force refetch when a component using this context mounts
+    refetchOnWindowFocus: true,
   });
 
   // Log state for debugging

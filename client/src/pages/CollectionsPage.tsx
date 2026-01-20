@@ -9,14 +9,29 @@ import { Button } from "@/components/ui/button";
 export default function CollectionsPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
-  const { products, isLoading } = useProducts();
+  const { products, isLoading, error } = useProducts();
 
-  if (isLoading) {
+  console.log('[CollectionsPage] Render:', { id, productsCount: products?.length, isLoading, hasError: !!error });
+
+  if (isLoading && (!products || products.length === 0)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen pt-24 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-20">
           <div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading collections...</p>
+          <p className="text-muted-foreground">Discovering our collections...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && (!products || products.length === 0)) {
+    return (
+      <div className="min-h-screen pt-24 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-20">
+          <p className="text-destructive mb-4 text-lg font-medium">Failed to load our collections.</p>
+          <Button onClick={() => window.location.reload()} variant="outline">
+            Try Again
+          </Button>
         </div>
       </div>
     );
@@ -24,6 +39,7 @@ export default function CollectionsPage() {
 
   // Categorize all products
   const categorizedProducts = products?.map(categorizeProduct) || [];
+  const hasProducts = categorizedProducts.length > 0;
 
   // If specific collection selected
   if (id) {
@@ -58,7 +74,7 @@ export default function CollectionsPage() {
           {collectionProducts.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {collectionProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={`${product.provider}-${product.id}`} product={product} />
               ))}
             </div>
           ) : (
