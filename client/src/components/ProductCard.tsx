@@ -120,8 +120,13 @@ export default function ProductCard({ product }: ProductCardProps) {
             >
               ${defaultVariant?.price.toFixed(2)}
             </p>
+            {defaultVariant?.colorOptionType && (
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5 font-medium">
+                {defaultVariant.colorOptionType}
+              </p>
+            )}
             {product.variants.length > 1 && (
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-[10px] text-muted-foreground mt-0.5">
                 {product.variants.length} option{product.variants.length !== 1 ? 's' : ''}
               </p>
             )}

@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               size: size,
               color: color,
               colorHex: v.options?.color_hex || undefined,
-              colorOptionType: color ? extractColorOptionType(v.title || '') : undefined,
+              colorOptionType: extractColorOptionType(v.title || ''),
               inStock: true,
               images: variantImages && variantImages.length > 0 ? variantImages : productImages,
             };
@@ -431,7 +431,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               currency: 'USD',
               size: size,
               color: color,
-              colorOptionType: color ? extractColorOptionType(v.name || '') : undefined,
+              colorOptionType: extractColorOptionType(v.name || ''),
               inStock: true,
             };
           }),
