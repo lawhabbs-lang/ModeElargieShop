@@ -174,6 +174,19 @@ export default function ProductDetailPage() {
     );
   }
 
+  const isApparel = !product.title.toLowerCase().includes('watch') && 
+                   !product.title.toLowerCase().includes('necklace') && 
+                   !product.title.toLowerCase().includes('bracelet') && 
+                   !product.title.toLowerCase().includes('sneaker') &&
+                   !product.title.toLowerCase().includes('shoe') &&
+                   !product.title.toLowerCase().includes('cerceaux');
+
+  const careInstructions = isApparel 
+    ? "Machine wash cold with like colors. Tumble dry low. Avoid bleach."
+    : product.title.toLowerCase().includes('watch') || product.title.toLowerCase().includes('jewelry') || product.title.toLowerCase().includes('necklace')
+    ? "Wipe clean with a soft, dry cloth. Avoid contact with water, perfumes, and lotions. Store in a cool, dry place."
+    : "Wipe clean with a damp cloth. Avoid submerging in water. Air dry away from direct heat or sunlight.";
+
   return (
     <div className="min-h-screen bg-white dark:bg-black">
       {/* Breadcrumb */}
@@ -478,7 +491,7 @@ export default function ProductDetailPage() {
                   Care Instructions
                 </AccordionTrigger>
                 <AccordionContent className="text-gray-600 dark:text-gray-400">
-                  Machine wash cold with like colors. Tumble dry low. Avoid bleach.
+                  {careInstructions}
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
