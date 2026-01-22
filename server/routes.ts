@@ -244,11 +244,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }).filter(Boolean);
             }
 
+            // Price Correction Logic
+            let finalPrice = (v.price || 0) / 100;
+            const productTitle = (item.title || '').toLowerCase();
+            
+            if (productTitle.includes('mode specials 9')) {
+              finalPrice = 44.95;
+            } else if (productTitle.includes('mode rayée shirt')) {
+              finalPrice = 149.99;
+            }
+
             return {
               id: v.id.toString(),
               title: v.title || 'Default',
-              price: (v.price || 0) / 100,
-              compareAtPrice: ((v.price || 0) / 100) * 4,
+              price: finalPrice,
+              compareAtPrice: finalPrice * 1.5,
               currency: 'USD',
               size: size,
               color: color,
@@ -403,11 +413,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (sizeMatch) size = sizeMatch[1].toUpperCase();
             }
 
+            // Price Correction Logic
+            let finalPrice = parseFloat(v.retail_price || '0');
+            const productTitle = (syncProduct.name || '').toLowerCase();
+            
+            if (productTitle.includes('mode specials 9')) {
+              finalPrice = 44.95;
+            } else if (productTitle.includes('mode rayée shirt')) {
+              finalPrice = 149.99;
+            }
+
             return {
               id: v.id.toString(),
               title: v.name || 'Default',
-              price: parseFloat(v.retail_price || '0'),
-              compareAtPrice: parseFloat(v.retail_price || '0') * 4,
+              price: finalPrice,
+              compareAtPrice: finalPrice * 1.5,
               currency: 'USD',
               size: size,
               color: color,
@@ -415,8 +435,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
               inStock: true,
             };
           }),
-          price: parseFloat(firstVariant.retail_price || '0'),
-          compareAtPrice: parseFloat(firstVariant.retail_price || '0') * 4,
+          price: (() => {
+            const productTitle = (syncProduct.name || '').toLowerCase();
+            if (productTitle.includes('mode specials 9')) return 44.95;
+            if (productTitle.includes('mode rayée shirt')) return 149.99;
+            return parseFloat(firstVariant.retail_price || '0');
+          })(),
+          compareAtPrice: (() => {
+            const productTitle = (syncProduct.name || '').toLowerCase();
+            if (productTitle.includes('mode specials 9')) return 44.95 * 1.5;
+            if (productTitle.includes('mode rayée shirt')) return 149.99 * 1.5;
+            return parseFloat(firstVariant.retail_price || '0') * 1.5;
+          })(),
           currency: 'USD',
           isFeatured: false,
         };
