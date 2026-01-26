@@ -1,0 +1,85 @@
+You are fixing a UX bug in  React + Vite + TypeScript 
+
+Problem: The email signup/popup form (newsletter or promo modal) appears EVERY time the page loads/reloads, or when navigating back to home. This annoys customers a lot—they get hit repeatedly and might leave the site fast.
+
+Goal: Make the popup show ONLY ONCE per user (ever), even across reloads, tabs, or returning later. After they see it once (or close it), never show again.
+
+Implementation requirements (minimal changes):
+
+1. Use localStorage to track if the popup has been shown.
+
+   - Key: something like 'modeElargieEmailPopupShown' (unique to avoid conflicts).
+
+   - Value: 'true' when shown/closed.
+
+2. In the component that triggers/controls the popup (likely in App.tsx, a Layout component, Home.tsx, or wherever the modal code lives):
+
+   - On mount: Check localStorage.getItem('modeElargieEmailPopupShown') === 'true'
+
+     - If yes → do NOT show the popup (set a state like showPopup = false).
+
+     - If no → show the popup (set showPopup = true).
+
+   - When popup is closed (onClose handler, submit success, or "No thanks" click):
+
+     - localStorage.setItem('modeElargieEmailPopupShown', 'true');
+
+     - Hide the modal.
+
+3. Example code pattern to add/adapt (use useState + useEffect):
+
+   const [showPopup, setShowPopup] = useState(false);
+
+   useEffect(() => {
+
+     const hasSeen = localStorage.getItem('modeElargieEmailPopupShown');
+
+     if (!hasSeen) {
+
+       setShowPopup(true);
+
+     }
+
+   }, []);  // runs once on mount
+
+   const handleClosePopup = () => {
+
+     localStorage.setItem('modeElargieEmailPopupShown', 'true');
+
+     setShowPopup(false);
+
+   };
+
+   // Then in JSX:
+
+   {showPopup && (
+
+     <YourEmailModal onClose={handleClosePopup} onSubmitSuccess={handleClosePopup} />
+
+   )}
+
+4. If the popup is triggered by a timer/delay (e.g., after 10s), keep that but gate it with the localStorage check.
+
+5. If using a modal library (Material UI, Headless UI, custom), ensure onClose/onDismiss calls the setItem.
+
+6. Handle edge cases:
+
+   - If user submits email → still set the flag (don't show again).
+
+   - Test clearing localStorage in dev tools to reset (for you to test multiple times).
+
+   - No impact on other modals/popups (reviews, cart, etc.).
+
+Steps:
+
+- Find the popup code/component.
+
+- Add the localStorage check + set logic as above.
+
+- Test locally: Load home → popup shows once → close/reload/navigate → no popup.
+
+- Then republish/redeploy.
+
+- Test live in incognito: First load shows it, reload doesn't.
+
+Explain what files you changed and the exact code added. Do NOT break existing features like product loading, reviews, or routing. Goal: Popup feels welcoming once, not spammy.

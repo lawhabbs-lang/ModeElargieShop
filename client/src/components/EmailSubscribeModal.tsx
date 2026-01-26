@@ -28,6 +28,13 @@ export default function EmailSubscribeModal() {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
 
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      localStorage.setItem("mode_elargie_popup_shown", "true");
+    }
+  };
+
   const form = useForm<SubscribeInfo>({
     resolver: zodResolver(subscribeSchema),
     defaultValues: {
@@ -45,6 +52,7 @@ export default function EmailSubscribeModal() {
       });
       setIsOpen(false);
       localStorage.setItem("mode_elargie_subscribed", "true");
+      localStorage.setItem("mode_elargie_popup_shown", "true");
     },
     onError: () => {
       toast({
@@ -57,7 +65,9 @@ export default function EmailSubscribeModal() {
 
   useEffect(() => {
     const hasSubscribed = localStorage.getItem("mode_elargie_subscribed");
-    if (!hasSubscribed) {
+    const hasSeenPopup = localStorage.getItem("mode_elargie_popup_shown");
+    
+    if (!hasSubscribed && !hasSeenPopup) {
       const timer = setTimeout(() => {
         setIsOpen(true);
       }, 5000); // Show after 5 seconds
@@ -71,7 +81,7 @@ export default function EmailSubscribeModal() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="modal-subscribe">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl" data-testid="heading-subscribe">
