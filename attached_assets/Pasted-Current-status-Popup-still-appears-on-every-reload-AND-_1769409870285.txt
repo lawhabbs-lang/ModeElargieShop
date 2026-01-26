@@ -1,0 +1,81 @@
+Current status: Popup still appears on every reload AND when navigating back to homepage (from /collection etc.). It should only show once ever per user.
+
+Previous attempt added localStorage check (key like 'modeElargieEmailPopupShown'), but it's not preventing re-shows.
+
+Likely issues:
+
+- localStorage check runs but state is set to true anyway (timing/order bug).
+
+- Key mismatch or not reading correctly.
+
+- Popup logic in a component that remounts on navigation (Home route), so effect re-runs but flag not respected.
+
+- onClose/onSubmit not calling setItem properly.
+
+- Vite/Replit quirk resetting storage (rare, but check).
+
+Fix with debugging:
+
+1. Use a clear, unique key: 'modeElargieEmailPopupShown_v1' (add _v1 to force new test).
+
+2. In the component controlling the popup (App.tsx, Home.tsx, Layout, or modal wrapper):
+
+   - Add this exact useEffect FIRST thing:
+
+     useEffect(() => {
+
+       console.log('Popup check running - localStorage value:', localStorage.getItem('modeElargieEmailPopupShown_v1'));
+
+       const hasSeen = localStorage.getItem('modeElargieEmailPopupShown_v1') === 'true';
+
+       if (!hasSeen) {
+
+         console.log('Showing popup for first time');
+
+         setShowPopup(true);
+
+       } else {
+
+         console.log('Popup already seen - skipping');
+
+       }
+
+     }, []);  // Empty deps = run once on mount
+
+   - In handleClose / onSubmitSuccess / onDismiss:
+
+     console.log('Closing popup - setting localStorage flag');
+
+     localStorage.setItem('modeElargieEmailPopupShown_v1', 'true');
+
+     setShowPopup(false);
+
+3. If popup has a delay/timer (e.g., setTimeout to show after 5s), wrap the setShowPopup(true) in the !hasSeen check.
+
+4. If modal uses external lib (e.g., Headless UI, Radix, custom), ensure onClose prop calls handleClosePopup.
+
+5. Add a full-page fallback if needed, but focus on this.
+
+Debug steps for you:
+
+- After changes, open browser console (F12).
+
+- On first load: See logs like "Popup check running - localStorage value: null" then "Showing popup for first time".
+
+- Close popup: See "Closing popup - setting localStorage flag".
+
+- Reload/nav back: See "Popup check running - localStorage value: true" then "Popup already seen - skipping" → no popup.
+
+Test plan:
+
+- Preview locally: Load → popup shows → close → reload → no popup.
+
+- Navigate to /collection → back to home → no popup.
+
+- Clear localStorage in dev tools (Application tab → Local Storage → right-click clear) to reset/test again.
+
+- Then republish → test live URL in incognito.
+
+If popup still shows, tell me exactly what console logs appear on reload/nav, and in which file the popup code lives.
+
+Make minimal changes, explain everything (file, code added, why). Do NOT break product loading or other features. Goal: Popup shows only once, never again on reload/nav.

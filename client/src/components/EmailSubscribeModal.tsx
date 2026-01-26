@@ -29,9 +29,11 @@ export default function EmailSubscribeModal() {
   const { toast } = useToast();
 
   const handleOpenChange = (open: boolean) => {
+    console.log('[EmailModal] onOpenChange:', open);
     setIsOpen(open);
     if (!open) {
-      localStorage.setItem("mode_elargie_popup_shown", "true");
+      console.log('[EmailModal] Dialog closed - setting seen flag');
+      localStorage.setItem("modeElargieEmailPopupShown_v1", "true");
     }
   };
 
@@ -52,7 +54,8 @@ export default function EmailSubscribeModal() {
       });
       setIsOpen(false);
       localStorage.setItem("mode_elargie_subscribed", "true");
-      localStorage.setItem("mode_elargie_popup_shown", "true");
+      console.log('[EmailModal] Subscription success - setting seen flag');
+      localStorage.setItem("modeElargieEmailPopupShown_v1", "true");
     },
     onError: () => {
       toast({
@@ -65,14 +68,20 @@ export default function EmailSubscribeModal() {
 
   useEffect(() => {
     const hasSubscribed = localStorage.getItem("mode_elargie_subscribed");
-    const hasSeenPopup = localStorage.getItem("mode_elargie_popup_shown");
+    const hasSeenPopup = localStorage.getItem("modeElargieEmailPopupShown_v1") === "true";
     
+    console.log('[EmailModal] Initial check:', { hasSubscribed, hasSeenPopup });
+
     if (!hasSubscribed && !hasSeenPopup) {
+      console.log('[EmailModal] Conditions met - setting timer for 5s');
       const timer = setTimeout(() => {
+        console.log('[EmailModal] Timer fired - opening dialog');
         setIsOpen(true);
-      }, 5000); // Show after 5 seconds
+      }, 5000);
 
       return () => clearTimeout(timer);
+    } else {
+      console.log('[EmailModal] Skipping popup - already seen or subscribed');
     }
   }, []);
 
