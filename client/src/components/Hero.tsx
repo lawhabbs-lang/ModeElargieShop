@@ -57,7 +57,7 @@ export default function Hero() {
           className="text-base sm:text-lg md:text-2xl text-white/70 max-w-3xl mx-auto mb-6 sm:mb-8 md:mb-16 font-light tracking-wide px-2 leading-relaxed"
           data-testid="text-hero-tagline"
         >
-          Luxury fashion for eccentric individuals. Discover curated collections that celebrate bold, unapologetic style.
+          Luxury fashion for eccentric individuals. Discover curated collections that Evolves, uncoventional style.
         </p>
 
         {/* CTA Buttons - Premium Styling */}
